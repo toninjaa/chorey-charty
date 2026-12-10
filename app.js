@@ -33,27 +33,34 @@ const full=(c,d)=>{const p=prog(c,d);return p.n===p.t};
 const count=sh=>sh.chores.reduce((s,c)=>s+D.filter(d=>full(c,d)).length,0);
 const ticked=sh=>sh.chores.some(c=>D.some(d=>done(c,d).length));
 
-/* week */
+/* weeks: each chart remembers the Monday of the week it shows (local dates, "2026-12-7") */
 const now=new Date(),wd=now.getDay(),today=wd>=1&&wd<=5?wd-1:-1;
-const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((wd+6)%7)+(wd===6||wd===0?7:0));
-const day=i=>new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);
-const WK=`${mon.getFullYear()}-${mon.getMonth()+1}-${mon.getDate()}`;
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const k2d=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const d2k=d=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+const validK=k=>typeof k==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(k)&&!isNaN(k2d(k));
+const mon=addD(now,-((wd+6)%7)+(wd===6||wd===0?7:0)); // this week's Monday; on a weekend, the coming Monday
+const WK=d2k(mon);
 const fmt=(d,o)=>d.toLocaleDateString(undefined,o);
-$('#wk').textContent='Week of '+fmt(day(0),{month:'long',day:'numeric'})+' – '+fmt(day(4),day(4).getMonth()===mon.getMonth()?{day:'numeric'}:{month:'long',day:'numeric'});
+const weekLabel=k=>{const a=k2d(k),b=addD(a,4);return fmt(a,{month:'long',day:'numeric'})+' – '+fmt(b,b.getMonth()===a.getMonth()?{day:'numeric'}:{month:'long',day:'numeric'})};
+const stale=sh=>k2d(sh.weekOf)<mon;                       // the chart's week is over
+const nextWeek=sh=>stale(sh)?WK:d2k(addD(k2d(sh.weekOf),7)); // where Clear week moves a chart
+let tcol=-1;                                               // today's column, only when the chart shows this week
 
 /* state, saved on this device */
 const KEY='chorechart.v2';
 let state=null,canSave=true;
 const unused=(k,n)=>{const used=state?state.sheets.map(s=>s[k]):[];for(let i=0;i<n;i++)if(!used.includes(i))return i;return used.length%n};
-const newSheet=()=>({id:uid(),name:'',col:unused('col',PAL.length),bg:unused('bg',BGS.length),shape:'star',chores:[]});
-const fresh=()=>({v:2,active:0,week:WK,sheets:[{id:uid(),name:'',col:0,bg:0,shape:'star',chores:SEED.map(mk)},{id:uid(),name:'',col:1,bg:1,shape:'heart',chores:SEED.map(mk)}]});
+const newSheet=()=>({id:uid(),name:'',col:unused('col',PAL.length),bg:unused('bg',BGS.length),shape:'star',weekOf:WK,chores:[]});
+const fresh=()=>({v:2,active:0,sheets:[{id:uid(),name:'',col:0,bg:0,shape:'star',weekOf:WK,chores:SEED.map(mk)},{id:uid(),name:'',col:1,bg:1,shape:'heart',weekOf:WK,chores:SEED.map(mk)}]});
 function normState(s){
  if(!s||!Array.isArray(s.sheets)||!s.sheets.length)return null;
  const sheets=s.sheets.slice(0,40).map((sh,i)=>({id:String(sh.id||uid()),name:String(sh.name||''),
   col:inRange(sh.col,PAL.length,i%PAL.length),bg:inRange(sh.bg,BGS.length,i%BGS.length),
   shape:SHP.some(x=>x[0]===sh.shape)?sh.shape:'star',
+  weekOf:validK(sh.weekOf)?sh.weekOf:validK(s.week)?s.week:WK,
   chores:Array.isArray(sh.chores)?sh.chores.filter(Boolean).map(normC):[]}));
- return{v:2,active:inRange(s.active,sheets.length,0),week:String(s.week||WK),sheets};
+ return{v:2,active:inRange(s.active,sheets.length,0),dismissed:String(s.dismissed||''),sheets};
 }
 try{state=normState(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){canSave=false}
 if(!state)state=fresh();
@@ -74,7 +81,7 @@ function cell(sh,c,d,i){
  const p=prog(c,d),f=p.n===p.t,lab=`${c.name}, ${DN[i]}: ${c.steps.length?p.n+' of '+p.t+' steps':f?'done':'not done'}`;
  const inner=f?sticker(sh):!c.steps.length?'':p.n?ring(p):`<b class="z">0/${p.t}</b>`;
  const fresh=popNext&&popNext.c===c.id&&popNext.d===d;
- return `<td class="${i===today?'tod':''}"><button class="tick${f?' on':''}${f&&fresh?' pop':''}" data-c="${esc(c.id)}" data-d="${d}" aria-label="${esc(lab)}"${c.steps.length?' aria-haspopup="dialog"':` aria-pressed="${f}"`}>${inner}</button></td>`;
+ return `<td class="${i===tcol?'tod':''}"><button class="tick${f?' on':''}${f&&fresh?' pop':''}" data-c="${esc(c.id)}" data-d="${d}" aria-label="${esc(lab)}"${c.steps.length?' aria-haspopup="dialog"':` aria-pressed="${f}"`}>${inner}</button></td>`;
 }
 function applyTheme(sh){
  const b=document.body.style;
@@ -92,12 +99,15 @@ function renderTabs(){
  }).join('')+'<button class="tab add" id="addp">+ Add person</button>';
 }
 function render(){
- const sh=S(),ch=sh.chores.sort((a,b)=>a.order-b.order);
+ let moved=false;state.sheets.forEach(s=>{if(stale(s)&&!ticked(s)){s.weekOf=WK;moved=true}});if(moved)save();
+ const sh=S(),ch=sh.chores.sort((a,b)=>a.order-b.order),m0=k2d(sh.weekOf);
+ tcol=sh.weekOf===WK?today:-1;
+ $('#wk').textContent='Week of '+weekLabel(sh.weekOf);
  applyTheme(sh);
  $('#rm').hidden=state.sheets.length<2;
  document.title=sh.name.trim()?sh.name.trim()+'’s chores':'Chorey Charty';
  renderTabs();
- $('#hr').innerHTML='<th class="chore" scope="col">Chore</th>'+D.map((d,i)=>`<th scope="col" class="${i===today?'tod':''}">${DS[i]}<small>${ch.filter(c=>full(c,d)).length}/${ch.length}</small></th>`).join('');
+ $('#hr').innerHTML='<th class="chore" scope="col">Chore</th>'+D.map((d,i)=>`<th scope="col" class="${i===tcol?'tod':''}">${DS[i]} ${addD(m0,i).getDate()}<small>${ch.filter(c=>full(c,d)).length}/${ch.length}</small></th>`).join('');
  const src=state.sheets.map((s,i)=>[s,i]).filter(([s,i])=>i!==state.active&&s.chores.length);
  $('#tb').innerHTML=ch.length?ch.map(c=>`<tr><th class="chore" scope="row"><button class="name" data-e="${esc(c.id)}"><span>${esc(c.name)}</span>${c.steps.length?`<small>☰ ${c.steps.length}-step checklist</small>`:''}</button></th>${D.map((d,i)=>cell(sh,c,d,i)).join('')}</tr>`).join('')
   +'<tr class="addrow"><td colspan="6"><button data-new>+ Add a chore</button></td></tr>'
@@ -105,9 +115,8 @@ function render(){
  const tot=ch.length*5,n=count(sh);
  $('#pl').textContent=`${shapeName(sh)} this week`;
  $('#pt').textContent=`${n} of ${tot}`;$('#pb').style.width=(tot?n/tot*100:0)+'%';
- const old=state.week!==WK&&state.sheets.some(ticked);
- $('#ban').innerHTML=old?'<div class="banner"><span>It’s a new week! Clear last week’s stickers?</span><div class="tools"><button class="btn" id="bnK">Keep them</button><button class="btn pri" id="bnY">Clear everyone’s</button></div></div>':'';
- if(state.week!==WK&&!old){state.week=WK;save()}
+ const old=state.dismissed!==WK&&state.sheets.some(s=>stale(s)&&ticked(s));
+ $('#ban').innerHTML=old?'<div class="banner"><span>It’s a new week! Clear last week’s stickers?</span><div class="tools"><button class="btn" id="bnK">Keep them</button><button class="btn pri" id="bnY">Clear last week’s</button></div></div>':'';
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>applyTheme(S()));
 const dusty=$('#dusty');
@@ -239,8 +248,8 @@ document.addEventListener('click',e=>{
   $('#tabs').scrollLeft=$('#tabs').scrollWidth;$('#nm').focus();return}
  if(t.id==='seed'){S().chores=SEED.map(mk);save();render();return}
  if(t.dataset.copy){const o=state.sheets[+t.dataset.copy];if(o){S().chores=o.chores.map(c=>({...mk({name:c.name},c.order),steps:c.steps.map(s=>({id:uid(),t:s.t}))}));save();render()}return}
- if(t.id==='bnK'){state.week=WK;save();render();return}
- if(t.id==='bnY'){clearWeek(state.sheets.map((_,i)=>i));return}
+ if(t.id==='bnK'){state.dismissed=WK;save();render();return}
+ if(t.id==='bnY'){clearWeek(state.sheets.map((s,i)=>stale(s)?i:-1).filter(i=>i>=0));return}
  if(t.dataset.t){if(+t.dataset.t===state.active){if(e.target.id!=='nm')$('#nm').focus();return}state.active=+t.dataset.t;save();render();return}
  if(t.hasAttribute('data-new')){openEdit(null);return}
  if(t.dataset.e){openEdit(t.dataset.e);return}
@@ -251,12 +260,19 @@ document.addEventListener('click',e=>{
 
 /* clear week, remove chart, undo */
 let tt=0,undoFn=null;
+/* clear week: stickers come off and the chart moves to its next week */
 function clearWeek(idx){
- const before=idx.map(i=>[state.sheets[i],state.sheets[i].chores.map(c=>[c,clone(c.done)])]),wk=state.week;
- idx.forEach(i=>state.sheets[i].chores.forEach(c=>c.done={}));state.week=WK;save();$('#dc').close();render();
- toast(idx.length>1?'Everyone’s chart cleared':'Chart cleared',()=>{before.forEach(([sh,l])=>l.forEach(([c,dn])=>{c.done=dn}));state.week=wk;save();render()});
+ const before=idx.map(i=>{const sh=state.sheets[i];return[sh,sh.weekOf,sh.chores.map(c=>[c,clone(c.done)])]});
+ idx.forEach(i=>{const sh=state.sheets[i];sh.weekOf=nextWeek(sh);sh.chores.forEach(c=>c.done={})});
+ save();$('#dc').close();render();
+ const one=idx.length===1?state.sheets[idx[0]]:null;
+ toast(one?`Cleared — now the week of ${weekLabel(one.weekOf)}`:'Everyone’s chart cleared for their next week',
+  ()=>{before.forEach(([sh,wk,l])=>{sh.weekOf=wk;l.forEach(([c,dn])=>{c.done=dn})});save();render()});
 }
-$('#clr').onclick=()=>$('#dc').showModal();$('#dcN').onclick=()=>$('#dc').close();
+$('#clr').onclick=()=>{
+ $('#dcP').textContent=`Stickers come off and this chart moves to the week of ${weekLabel(nextWeek(S()))}. Chores and checklists stay. You can undo right after.`;
+ $('#dc').showModal();
+};$('#dcN').onclick=()=>$('#dc').close();
 $('#dcY').onclick=()=>clearWeek([state.active]);$('#dcB').onclick=()=>clearWeek(state.sheets.map((_,i)=>i));
 $('#rm').onclick=()=>{$('#drT').textContent=`Remove ${label(S(),state.active)}’s chart?`;$('#dr').showModal()};
 $('#drN').onclick=()=>$('#dr').close();

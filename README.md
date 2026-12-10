@@ -14,7 +14,7 @@
 - **Chores with checklists.** One chore can hold several steps, like "Tidy bedroom" → hamper, toys, floor, desk, trash. A ring fills as steps are ticked, and the day earns a sticker when every step is done.
 - **Their own look.** The cog at the top right of each page opens colors and stickers: each chart picks a background color, a sticker shape (stars, hearts, flowers, paw prints, moons, lightning, crowns, smiley faces, suns or rockets) and a sticker color.
 - **Fireworks** when the last chore of a day is done, and a bigger fireworks finale when every sticker of the week is filled. Dusty hops for every sticker. Turning on Reduce Motion keeps it calm.
-- **A fresh start each week.** **Clear week** at the bottom of the page clears one chart or everyone's, with undo. On a new week it offers to clear last week's stickers.
+- **A fresh start each week.** **Clear week** at the bottom of the page takes the stickers off and moves the chart to its next Monday-to-Friday week (cleared mid-week, it moves to the coming Monday). Chores and checklists stay, and you can undo. Each chart keeps its own week, and when a new week starts the app offers to clear last week's stickers.
 - **Works offline** once it's installed.
 
 <table>
