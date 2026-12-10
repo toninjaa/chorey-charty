@@ -62,4 +62,4 @@ Plain HTML, CSS and JavaScript, with no build step and no outside libraries.
 
 To run it locally, serve the folder with any static server, for example `python3 -m http.server`, and open the address it prints.
 
-When you change any file, bump `CACHE` in `sw.js` so installed copies pick up the update on their next launch. The page sets a Content-Security-Policy that only allows its own files, so keep scripts in `app.js` rather than inline.
+When you change any file, bump `CACHE` in `sw.js` and the `?v=` number on `app.js` (in `index.html` and `sw.js`), so installed copies and browser caches pick up the update together. The page sets a Content-Security-Policy that only allows its own files, so keep scripts in `app.js` rather than inline.
