@@ -6,7 +6,9 @@ A weekly chore chart (Monday to Friday) for the iPad Home Screen, kept by Dusty 
 - Each chart has its own background color, sticker shape (stars, hearts, flowers, paws and more) and sticker color under **Colors & stickers**.
 - Chores can have a checklist: "Tidy bedroom" can hold 5 steps, and the day earns a sticker once every step is ticked.
 - Add chore rows with **+ Add chore** or the row at the bottom of the chart.
-- Works offline. Saved on the device in local storage; **Back up** and **Restore** move it between devices.
+- Fireworks when the last chore of a day is done.
+- Works offline. Saved on the device in local storage.
+- **Copy all** copies every chart as text (paste it into Notes); **Back up file** saves the same thing as a file; **Restore** brings either one back, on this iPad or another.
 
 ## Install on an iPad
 

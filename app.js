@@ -1,0 +1,291 @@
+{
+const D=['mon','tue','wed','thu','fri'],DN=['Monday','Tuesday','Wednesday','Thursday','Friday'],DS=['Mon','Tue','Wed','Thu','Fri'];
+const SEED=[
+ {name:'Make your bed'},
+ {name:'Morning routine',steps:['Brush teeth','Get dressed','Brush hair','Breakfast dishes to the sink','Backpack packed and by the door']},
+ {name:'Tidy bedroom',steps:['Dirty clothes in the hamper','Toys and books put away','Nothing left on the floor','Desk cleared and wiped','Bedroom trash emptied']},
+ {name:'Feed the pet'},
+ {name:'Unload the dishwasher'},
+ {name:'Set the table'},
+ {name:'Clear up after dinner',steps:['Plates to the counter','Leftovers in the fridge','Wipe the table','Push in the chairs','Sweep under the table']},
+ {name:'Homework and 20 minutes reading'},
+ {name:'Take out trash and recycling'},
+ {name:'Bathroom quick clean',steps:['Wipe the sink','Wipe the mirror','Hang up towels','Toothpaste and brushes put away','Bath toys in the basket']},
+ {name:'Water the plants'},
+ {name:'Pack tomorrow’s lunch',steps:['Main (sandwich or wrap)','Fruit','Veggie or snack','Water bottle filled','Lunchbox in the fridge']}
+];
+/* backgrounds: [name, light, dark] · sticker colours: [name, colour, shadow] · sticker shapes: [id, name] */
+const BGS=[['Sunflower','#ffd23f','#2a2310'],['Sky','#8fd3ff','#0e2331'],['Mint','#9fe6c4','#0f2a1f'],['Bubblegum','#ffb6d3','#2f1422'],['Lavender','#cdbcff','#1e1834'],['Peach','#ffc49c','#2f1d10'],['Aqua','#7fe3df','#0d2a29'],['Cloud','#e9e6df','#1f1f22']];
+const PAL=[['Tomato','#ef4f37','#a8301f'],['Blue','#2f7de1','#1a4f97'],['Purple','#9b51e0','#6a2fa6'],['Pink','#e0457b','#9c2350'],['Orange','#f28c1b','#a85a06'],['Teal','#12a4a4','#0a6d6d'],['Gold','#e8b10c','#9a7300'],['Green','#3aa655','#246b36']];
+const SHP=[['star','Stars'],['heart','Hearts'],['flower','Flowers'],['paw','Paw prints'],['moon','Moons'],['bolt','Lightning'],['crown','Crowns'],['smile','Smiley faces'],['sun','Suns'],['rocket','Rockets']];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-3);
+const mk=(o,i)=>({id:uid(),name:o.name,order:i,steps:(o.steps||[]).map(t=>({id:uid(),t})),done:{}});
+const clone=o=>JSON.parse(JSON.stringify(o));
+const inRange=(v,n,d)=>Number.isInteger(v)&&v>=0&&v<n?v:d;
+const normC=c=>({id:String(c.id||uid()),name:String(c.name||'Untitled chore'),order:+c.order||0,
+ steps:Array.isArray(c.steps)?c.steps.filter(s=>s&&s.id).map(s=>({id:String(s.id),t:String(s.t||'')})):[],
+ done:Object.fromEntries(D.map(d=>[d,Array.isArray(c.done&&c.done[d])?c.done[d].map(String):[]]))});
+const done=(c,d)=>(c.done[d]||(c.done[d]=[]));
+const prog=(c,d)=>{const v=done(c,d);if(!c.steps.length)return{n:v.includes('*')?1:0,t:1};return{n:c.steps.filter(s=>v.includes(s.id)).length,t:c.steps.length}};
+const full=(c,d)=>{const p=prog(c,d);return p.n===p.t};
+const count=sh=>sh.chores.reduce((s,c)=>s+D.filter(d=>full(c,d)).length,0);
+const ticked=sh=>sh.chores.some(c=>D.some(d=>done(c,d).length));
+
+/* week */
+const now=new Date(),wd=now.getDay(),today=wd>=1&&wd<=5?wd-1:-1;
+const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((wd+6)%7)+(wd===6||wd===0?7:0));
+const day=i=>new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);
+const WK=`${mon.getFullYear()}-${mon.getMonth()+1}-${mon.getDate()}`;
+const fmt=(d,o)=>d.toLocaleDateString(undefined,o);
+$('#wk').textContent='Week of '+fmt(day(0),{month:'long',day:'numeric'})+' – '+fmt(day(4),day(4).getMonth()===mon.getMonth()?{day:'numeric'}:{month:'long',day:'numeric'});
+
+/* state, saved on this device */
+const KEY='chorechart.v2';
+let state=null,canSave=true;
+const unused=(k,n)=>{const used=state?state.sheets.map(s=>s[k]):[];for(let i=0;i<n;i++)if(!used.includes(i))return i;return used.length%n};
+const newSheet=()=>({id:uid(),name:'',col:unused('col',PAL.length),bg:unused('bg',BGS.length),shape:'star',chores:[]});
+const fresh=()=>({v:2,active:0,week:WK,sheets:[{id:uid(),name:'',col:0,bg:0,shape:'star',chores:SEED.map(mk)},{id:uid(),name:'',col:1,bg:1,shape:'heart',chores:SEED.map(mk)}]});
+function normState(s){
+ if(!s||!Array.isArray(s.sheets)||!s.sheets.length)return null;
+ const sheets=s.sheets.slice(0,40).map((sh,i)=>({id:String(sh.id||uid()),name:String(sh.name||''),
+  col:inRange(sh.col,PAL.length,i%PAL.length),bg:inRange(sh.bg,BGS.length,i%BGS.length),
+  shape:SHP.some(x=>x[0]===sh.shape)?sh.shape:'star',
+  chores:Array.isArray(sh.chores)?sh.chores.filter(Boolean).map(normC):[]}));
+ return{v:2,active:inRange(s.active,sheets.length,0),week:String(s.week||WK),sheets};
+}
+try{state=normState(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){canSave=false}
+if(!state)state=fresh();
+let st=0;
+function save(now){clearTimeout(st);const w=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));canSave=true}catch(e){canSave=false;toast('Couldn’t save on this device — storage may be full or blocked.')}};now?w():st=setTimeout(w,250)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save(true)});
+window.addEventListener('pagehide',()=>save(true));
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+const S=()=>state.sheets[state.active];
+const label=(sh,i)=>sh.name.trim()||`Chart ${i+1}`;
+const byId=id=>S().chores.find(c=>c.id===id);
+const shapeName=sh=>SHP.find(x=>x[0]===sh.shape)[1];
+
+/* rendering */
+const sticker=sh=>`<svg class="st" aria-hidden="true"><use href="#sh-${sh.shape}"/></svg>`;
+const ring=p=>`<svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="trk" cx="18" cy="18" r="15"/><circle class="bar" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="${Math.round(p.n/p.t*100)} 100" transform="rotate(-90 18 18)"/></svg><b>${p.n}/${p.t}</b>`;
+function cell(sh,c,d,i){
+ const p=prog(c,d),f=p.n===p.t,lab=`${c.name}, ${DN[i]}: ${c.steps.length?p.n+' of '+p.t+' steps':f?'done':'not done'}`;
+ const inner=f?sticker(sh):!c.steps.length?'':p.n?ring(p):`<b class="z">0/${p.t}</b>`;
+ return `<td class="${i===today?'tod':''}"><button class="tick${f?' on':''}" data-c="${esc(c.id)}" data-d="${d}" aria-label="${esc(lab)}"${c.steps.length?' aria-haspopup="dialog"':` aria-pressed="${f}"`}>${inner}</button></td>`;
+}
+function applyTheme(sh){
+ const b=document.body.style;
+ b.setProperty('--bgL',BGS[sh.bg][1]);b.setProperty('--bgD',BGS[sh.bg][2]);
+ b.setProperty('--acc',PAL[sh.col][1]);b.setProperty('--shL',PAL[sh.col][2]);
+ const dark=matchMedia('(prefers-color-scheme: dark)').matches;
+ document.querySelector('meta[name=theme-color]').content=BGS[sh.bg][dark?2:1];
+}
+function renderTabs(){
+ $('#tabs').innerHTML=state.sheets.map((sh,i)=>`<button class="tab" role="tab" data-t="${i}" aria-selected="${i===state.active}"><span class="dot" style="background:${BGS[sh.bg][1]}"><svg aria-hidden="true" style="fill:${PAL[sh.col][1]}"><use href="#sh-${sh.shape}"/></svg></span><span>${esc(label(sh,i))}</span><small>${count(sh)}</small></button>`).join('')
+  +'<button class="tab add" id="addp">+ Add person</button>';
+}
+function render(){
+ const sh=S(),ch=sh.chores.sort((a,b)=>a.order-b.order);
+ applyTheme(sh);
+ $('#rm').hidden=state.sheets.length<2;
+ document.title=sh.name.trim()?sh.name.trim()+'’s chores':'Chorey Charty';
+ if(document.activeElement!==$('#nm'))$('#nm').value=sh.name;
+ renderTabs();
+ $('#hr').innerHTML='<th class="chore" scope="col">Chore</th>'+D.map((d,i)=>`<th scope="col" class="${i===today?'tod':''}">${DS[i]}<small>${ch.filter(c=>full(c,d)).length}/${ch.length}</small></th>`).join('');
+ const src=state.sheets.map((s,i)=>[s,i]).filter(([s,i])=>i!==state.active&&s.chores.length);
+ $('#tb').innerHTML=ch.length?ch.map(c=>`<tr><th class="chore" scope="row"><button class="name" data-e="${esc(c.id)}"><span>${esc(c.name)}</span>${c.steps.length?`<small>☰ ${c.steps.length}-step checklist</small>`:''}</button></th>${D.map((d,i)=>cell(sh,c,d,i)).join('')}</tr>`).join('')
+  +'<tr class="addrow"><td colspan="6"><button data-new>+ Add a chore</button></td></tr>'
+  :`<tr><td colspan="6" class="empty"><p>No chores on this chart yet.</p><div class="tools" style="justify-content:center">${src.map(([s,i])=>`<button class="btn pri" data-copy="${i}">Copy ${esc(label(s,i))}’s chores</button>`).join('')}<button class="btn${src.length?'':' pri'}" id="seed">Add 12 starter chores</button><button class="btn" data-new>+ Add your own</button></div></td></tr>`;
+ const tot=ch.length*5,n=count(sh);
+ $('#pl').textContent=`${shapeName(sh)} this week`;
+ $('#pt').textContent=`${n} of ${tot}`;$('#pb').style.width=(tot?n/tot*100:0)+'%';
+ const old=state.week!==WK&&state.sheets.some(ticked);
+ $('#ban').innerHTML=old?'<div class="banner"><span>It’s a new week! Clear last week’s stickers?</span><div class="tools"><button class="btn" id="bnK">Keep them</button><button class="btn pri" id="bnY">Clear everyone’s</button></div></div>':'';
+ if(state.week!==WK&&!old){state.week=WK;save()}
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>applyTheme(S()));
+const dusty=$('#dusty');
+function cheer(){dusty.classList.remove('hop');void dusty.offsetWidth;dusty.classList.add('hop')}
+dusty.addEventListener('animationend',()=>dusty.classList.remove('hop'));
+dusty.addEventListener('click',cheer);
+$('#nm').addEventListener('input',e=>{S().name=e.target.value;document.title=e.target.value.trim()?e.target.value.trim()+'’s chores':'Chorey Charty';renderTabs();save()});
+$('#nm').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+
+/* step checklist dialog */
+let cur=null;
+function openSteps(id,d){cur={id,d};drawSteps();$('#ds').showModal()}
+function drawSteps(){
+ const c=byId(cur.id);if(!c){$('#ds').close();return}
+ const i=D.indexOf(cur.d),v=done(c,cur.d),p=prog(c,cur.d);
+ $('#dsT').textContent=c.name;$('#dsS').textContent=`${DN[i]} · ${p.n} of ${p.t} done${p.n===p.t?' — sticker earned!':''}`;
+ $('#dsL').innerHTML=c.steps.map(s=>`<label class="chk${v.includes(s.id)?' ok':''}"><input type="checkbox" data-s="${esc(s.id)}"${v.includes(s.id)?' checked':''}><span>${esc(s.t)}</span></label>`).join('');
+}
+const dayDone=(sh,d)=>sh.chores.length>0&&sh.chores.every(c=>full(c,d));
+function changed(c,d,fn){
+ const was=full(c,d),wasDay=dayDone(S(),d);fn();if(!was&&full(c,d))cheer();save();render();
+ if(!wasDay&&dayDone(S(),d))celebrate(d);
+}
+/* fireworks when the last chore of a day is done */
+const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function celebrate(d){
+ const sh=S(),who=sh.name.trim();
+ toast(`Every ${DN[D.indexOf(d)]} chore done${who?` — way to go, ${who}`:''}!`);
+ if($('#ds').open)setTimeout(()=>$('#ds').close(),350);
+ if(!calm())setTimeout(fireworks,$('#ds').open?380:60);
+}
+function fireworks(){
+ const cv=document.createElement('canvas');cv.className='fw';cv.setAttribute('aria-hidden','true');document.body.append(cv);
+ const dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;
+ const g=cv.getContext('2d');g.scale(dpr,dpr);
+ const cols=[PAL[S().col][1],'#ffd23f','#ffffff','#ff9fb8','#7fe3df','#9b51e0','#3aa655'];
+ const rockets=[],parts=[],t0=performance.now();let last=t0;
+ for(let k=0;k<8;k++)rockets.push({at:k*230+Math.random()*120,x:W*(.12+Math.random()*.76),y:H+10,ty:H*(.12+Math.random()*.32),c:cols[k%cols.length],done:false});
+ const burst=r=>{const n=64;for(let j=0;j<n;j++){const a=j/n*Math.PI*2+Math.random()*.1,s=1.8+Math.random()*4.2;parts.push({x:r.x,y:r.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,c:Math.random()<.2?'#fff':r.c})}};
+ function frame(now){
+  const t=now-t0,k=Math.min(3,(now-last)/16.7);last=now;g.clearRect(0,0,W,H);
+  for(const r of rockets){if(r.done||t<r.at)continue;r.y-=((r.y-r.ty)*.09+2.5)*k;
+   g.fillStyle=r.c;g.globalAlpha=.35;g.fillRect(r.x-1,r.y,2,18);g.globalAlpha=1;g.beginPath();g.arc(r.x,r.y,3,0,7);g.fill();
+   if(r.y-r.ty<5){r.done=true;burst(r)}}
+  for(const p of parts){p.vy+=.06*k;p.vx*=.985;p.vy*=.985;p.x+=p.vx*k;p.y+=p.vy*k;p.life-=.0115*k;
+   if(p.life>0){g.globalAlpha=p.life;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,3.2,0,7);g.fill()}}
+  g.globalAlpha=1;
+  if(rockets.some(r=>!r.done)||parts.some(p=>p.life>0))requestAnimationFrame(frame);else cv.remove();
+ }
+ requestAnimationFrame(frame);
+}
+$('#dsL').addEventListener('change',e=>{
+ const s=e.target.dataset.s,c=byId(cur.id);if(!s||!c)return;
+ changed(c,cur.d,()=>{const v=done(c,cur.d).filter(x=>x!==s);if(e.target.checked)v.push(s);c.done[cur.d]=v});drawSteps();
+});
+const setAll=on=>{const c=byId(cur.id);if(!c)return;changed(c,cur.d,()=>{c.done[cur.d]=on?c.steps.map(s=>s.id):[]});drawSteps()};
+$('#dsA').onclick=()=>setAll(true);$('#dsN').onclick=()=>setAll(false);$('#dsX').onclick=()=>$('#ds').close();
+
+/* edit chore dialog */
+let edit=null,confirmDel=false;
+const srow=s=>`<div class="srow" data-sid="${esc(s.id||'')}"><input type="text" value="${esc(s.t||'')}" placeholder="Step" maxlength="80" aria-label="Step"><button type="button" class="x" aria-label="Remove step">×</button></div>`;
+function openEdit(id){
+ const c=id?byId(id):null;edit=id||null;confirmDel=false;
+ $('#deT').textContent=c?'Edit chore':'New chore';$('#eN').value=c?c.name:'';
+ $('#eS').innerHTML=(c?c.steps:[]).map(srow).join('');
+ $('#eD').hidden=!c;$('#eU').hidden=!c||S().chores[0]===c;$('#eD').textContent='Delete';
+ $('#eBl').hidden=!!c||state.sheets.length<2;$('#eB').checked=false;
+ $('#eBt').textContent=state.sheets.length===2?`Also add to ${label(state.sheets[1-state.active],1-state.active)}’s chart`:'Also add to everyone else’s chart';
+ $('#de').showModal();
+}
+$('#eA').onclick=()=>{$('#eS').insertAdjacentHTML('beforeend',srow({}));$('#eS').lastElementChild.querySelector('input').focus()};
+$('#eS').addEventListener('click',e=>{if(e.target.classList.contains('x'))e.target.parentElement.remove()});
+$('#eC').onclick=()=>$('#de').close();
+$('#eD').onclick=()=>{if(!confirmDel){confirmDel=true;$('#eD').textContent='Really delete?';return}
+ $('#de').close();const sh=S(),i=sh.chores.findIndex(c=>c.id===edit),gone=sh.chores[i];sh.chores.splice(i,1);save();render();
+ toast(`Deleted “${gone.name}”`,()=>{sh.chores.push(gone);save();render()})};
+$('#eU').onclick=()=>{const ch=S().chores,i=ch.findIndex(c=>c.id===edit);if(i<1)return;ch.forEach((c,k)=>c.order=k);ch[i-1].order=i;ch[i].order=i-1;save();render();$('#eU').hidden=S().chores[0].id===edit};
+const top=sh=>sh.chores.reduce((m,x)=>Math.max(m,x.order),-1)+1;
+$('#fe').addEventListener('submit',e=>{
+ e.preventDefault();const name=$('#eN').value.trim();if(!name)return;
+ const steps=[...$('#eS').children].map(r=>({id:r.dataset.sid||uid(),t:r.querySelector('input').value.trim()})).filter(s=>s.t);
+ let c=edit&&byId(edit);
+ if(!c){c=mk({name},top(S()));S().chores.push(c);
+  if($('#eB').checked)state.sheets.forEach((o,i)=>{if(i!==state.active)o.chores.push({...mk({name},top(o)),steps:steps.map(s=>({id:uid(),t:s.t}))})})}
+ c.name=name;c.steps=steps;
+ const keep=new Set(steps.length?steps.map(s=>s.id):['*']);for(const d of D)c.done[d]=done(c,d).filter(x=>keep.has(x));
+ save();$('#de').close();render();
+});
+
+/* colors & stickers dialog */
+function drawKit(){
+ const sh=S();
+ $('#dkT').textContent=`${label(sh,state.active)}’s colors & stickers`;
+ $('#pvU').setAttribute('href','#sh-'+sh.shape);$('#pvN').textContent=shapeName(sh);
+ $('#kB').innerHTML=BGS.map((b,i)=>`<button class="sw" data-kb="${i}" aria-pressed="${i===sh.bg}" aria-label="${b[0]} background" style="background:${b[1]}"></button>`).join('');
+ $('#kS').innerHTML=SHP.map(([id,nm])=>`<button class="sw" data-ks="${id}" aria-pressed="${id===sh.shape}" aria-label="${nm}"><svg aria-hidden="true"><use href="#sh-${id}"/></svg></button>`).join('');
+ $('#kC').innerHTML=PAL.map((p,i)=>`<button class="sw" data-kc="${i}" aria-pressed="${i===sh.col}" aria-label="${p[0]} stickers" style="background:${p[1]}"></button>`).join('');
+}
+$('#cz').onclick=()=>{drawKit();$('#dk').showModal()};
+$('#dkX').onclick=()=>$('#dk').close();
+$('#dk').addEventListener('click',e=>{
+ const b=e.target.closest('.sw');if(!b)return;const sh=S();
+ if(b.dataset.kb)sh.bg=+b.dataset.kb;if(b.dataset.ks)sh.shape=b.dataset.ks;if(b.dataset.kc)sh.col=+b.dataset.kc;
+ save();render();drawKit();
+});
+
+/* clicks */
+document.addEventListener('click',e=>{
+ const t=e.target.closest('.tick:not(.preview .tick),.name,.tab,[data-new],[data-copy],#seed,#bnK,#bnY');if(!t)return;
+ if(t.id==='addp'){state.sheets.push(newSheet());state.active=state.sheets.length-1;save();render();
+  $('#tabs').scrollLeft=$('#tabs').scrollWidth;$('#nm').focus();return}
+ if(t.id==='seed'){S().chores=SEED.map(mk);save();render();return}
+ if(t.dataset.copy){const o=state.sheets[+t.dataset.copy];if(o){S().chores=o.chores.map(c=>({...mk({name:c.name},c.order),steps:c.steps.map(s=>({id:uid(),t:s.t}))}));save();render()}return}
+ if(t.id==='bnK'){state.week=WK;save();render();return}
+ if(t.id==='bnY'){clearWeek(state.sheets.map((_,i)=>i));return}
+ if(t.dataset.t){state.active=+t.dataset.t;save();render();return}
+ if(t.hasAttribute('data-new')){openEdit(null);return}
+ if(t.dataset.e){openEdit(t.dataset.e);return}
+ const c=byId(t.dataset.c),d=t.dataset.d;if(!c)return;
+ if(c.steps.length){openSteps(c.id,d);return}
+ changed(c,d,()=>{c.done[d]=done(c,d).includes('*')?[]:['*']});
+});
+$('#add').onclick=()=>openEdit(null);
+
+/* clear week, remove chart, undo */
+let tt=0,undoFn=null;
+function clearWeek(idx){
+ const before=idx.map(i=>[state.sheets[i],state.sheets[i].chores.map(c=>[c,clone(c.done)])]),wk=state.week;
+ idx.forEach(i=>state.sheets[i].chores.forEach(c=>c.done={}));state.week=WK;save();$('#dc').close();render();
+ toast(idx.length>1?'Everyone’s chart cleared':'Chart cleared',()=>{before.forEach(([sh,l])=>l.forEach(([c,dn])=>{c.done=dn}));state.week=wk;save();render()});
+}
+$('#clr').onclick=()=>$('#dc').showModal();$('#dcN').onclick=()=>$('#dc').close();
+$('#dcY').onclick=()=>clearWeek([state.active]);$('#dcB').onclick=()=>clearWeek(state.sheets.map((_,i)=>i));
+$('#rm').onclick=()=>{$('#drT').textContent=`Remove ${label(S(),state.active)}’s chart?`;$('#dr').showModal()};
+$('#drN').onclick=()=>$('#dr').close();
+$('#drY').onclick=()=>{
+ if(state.sheets.length<2)return;const i=state.active,gone=state.sheets[i];
+ state.sheets.splice(i,1);state.active=Math.max(0,i-1);save();$('#dr').close();render();
+ toast(`Removed ${label(gone,i)}’s chart`,()=>{state.sheets.splice(i,0,gone);state.active=i;save();render()});
+};
+$('#toU').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('#to').classList.remove('show')};
+function toast(t,undo){$('#toT').textContent=t;undoFn=undo||null;$('#toU').hidden=!undo;$('#to').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>{$('#to').classList.remove('show');undoFn=null},8000)}
+
+/* back up + restore */
+$('#bk').onclick=()=>{
+ save(true);const json=JSON.stringify(state,null,1),blob=new Blob([json],{type:'application/json'});
+ const f=`chorey-charty-backup-${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}.json`;
+ const file=new File([blob],f,{type:'application/json'});
+ if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Chorey Charty backup'}).catch(()=>{});
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+};
+/* copy all: the whole app's data as text, for pasting into Notes */
+const backupText=()=>'Chorey Charty backup '+now.toLocaleDateString()+'\n'+JSON.stringify(state);
+$('#cp').onclick=async()=>{
+ save(true);const txt=backupText(),n=state.sheets.length;
+ try{await navigator.clipboard.writeText(txt);toast(`Copied all ${n} chart${n>1?'s':''}. Paste it somewhere safe, like Notes.`)}
+ catch(e){$('#xT').value=txt;$('#dx').showModal();$('#xT').select()}
+};
+$('#xX').onclick=()=>$('#dx').close();
+/* restore from pasted text or a file */
+function restoreFrom(text){
+ if(text.length>5e6)throw new Error('too big');
+ const a=text.indexOf('{'),b=text.lastIndexOf('}');if(a<0||b<a)throw new Error('no data');
+ const s=normState(JSON.parse(text.slice(a,b+1)));if(!s)throw new Error('not a backup');
+ const prev=clone(state);state=s;save(true);render();
+ const n=s.sheets.length;toast(`Restored ${n} chart${n>1?'s':''}`,()=>{state=normState(prev);save(true);render()});
+}
+$('#rs').onclick=()=>{$('#pT').value='';$('#pE').hidden=true;$('#dp').showModal()};
+$('#pN').onclick=()=>$('#dp').close();
+$('#pF').onclick=()=>$('#rf').click();
+$('#fp').addEventListener('submit',e=>{
+ e.preventDefault();
+ try{restoreFrom($('#pT').value);$('#dp').close()}
+ catch(err){$('#pE').textContent='That doesn’t look like a Chorey Charty backup. Paste everything you copied, from the first line to the last.';$('#pE').hidden=false}
+});
+$('#rf').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{restoreFrom(await f.text());$('#dp').close()}
+ catch(err){$('#pE').textContent='That file isn’t a Chorey Charty backup.';$('#pE').hidden=false}
+});
+
+render();
+if(!canSave)toast('This browser isn’t letting the chart save. Changes will be lost when you close it.');
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
