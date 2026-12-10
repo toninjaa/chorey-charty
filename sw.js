@@ -1,6 +1,6 @@
 // Offline support: files are fetched fresh when online (so updates show up),
 // and served from the cache when offline. Bump CACHE when files change.
-const CACHE = 'chores-v3';
+const CACHE = 'chores-v5';
 const FILES = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png', 'icons/mascot.svg', 'icons/favicon-32.png', 'icons/favicon.svg'];
 
 self.addEventListener('install', e => {

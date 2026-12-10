@@ -1,21 +1,65 @@
-# Chorey Charty
+<p align="center"><img src="icons/icon-192.png" width="96" alt="Dusty the dust bunny, the Chorey Charty icon"></p>
 
-A weekly chore chart (Monday to Friday) for the iPad Home Screen, kept by Dusty the dust bunny.
+<h1 align="center">Chorey Charty</h1>
 
-- One chart per person: tap **+ Add person** and type a name.
-- Each chart has its own background color, sticker shape (stars, hearts, flowers, paws and more) and sticker color under **Colors & stickers**.
-- Chores can have a checklist: "Tidy bedroom" can hold 5 steps, and the day earns a sticker once every step is ticked.
-- Add chore rows with **+ Add chore** or the row at the bottom of the chart.
-- Fireworks when the last chore of a day is done.
-- Works offline. Saved on the device in local storage.
-- **Copy all** copies every chart as text (paste it into Notes); **Back up file** saves the same thing as a file; **Restore** brings either one back, on this iPad or another.
+<p align="center">A weekly sticker chart for chores, made for the iPad Home Screen and kept by Dusty the dust bunny.<br>
+<a href="https://toninjaa.github.io/chorey-charty/"><b>Open Chorey Charty</b></a></p>
+
+<p align="center"><img src="docs/chart.jpg" width="560" alt="Ava's chart: twelve chores down the side, Monday to Friday across the top, red star stickers on finished days and progress rings on checklist chores"></p>
+
+## What it does
+
+- **A notebook with one page per person.** Tap **+ Add person**, type a name, and they get their own divider tab in their color. A new page can copy someone else's chores, start with 12 starter chores, or start empty.
+- **Add chores** from the "+ Add a chore" row at the bottom of each page. Tap a chore's name to rename it, move it up, give it a checklist or delete it.
+- **Chores with checklists.** One chore can hold several steps, like "Tidy bedroom" → hamper, toys, floor, desk, trash. A ring fills as steps are ticked, and the day earns a sticker when every step is done.
+- **Their own look.** Each chart picks a background color, a sticker shape (stars, hearts, flowers, paw prints, moons, lightning, crowns, smiley faces, suns or rockets) and a sticker color.
+- **Fireworks** when the last chore of a day is done, and Dusty hops for every sticker. Turning on Reduce Motion keeps it calm.
+- **A fresh start each week.** Clear one chart or everyone's, with undo. On a new week it offers to clear last week's stickers.
+- **Works offline** once it's installed.
+
+<table>
+<tr>
+<td width="33%"><img src="docs/checklist.jpg" alt="A chore's checklist open for Wednesday, two of five steps ticked"></td>
+<td width="33%"><img src="docs/colors.jpg" alt="The colors and stickers panel on Sam's chart: sky background, heart stickers, pink sticker color"></td>
+<td width="33%"><img src="docs/fireworks.jpg" alt="Fireworks over the chart after every Wednesday chore is done"></td>
+</tr>
+<tr>
+<td align="center">Checklist inside a chore</td>
+<td align="center">Colors &amp; stickers per chart</td>
+<td align="center">Fireworks when a day is done</td>
+</tr>
+</table>
+
+<sub>Screenshots use sample names.</sub>
 
 ## Install on an iPad
 
-1. Open the site in Safari.
+1. Open **https://toninjaa.github.io/chorey-charty/** in Safari.
 2. Tap Share, then **Add to Home Screen**.
-3. Open it from the Home Screen icon from then on. The Home Screen app keeps its own storage, separate from Safari's.
+3. From then on, open it from the Home Screen icon. The Home Screen app keeps its own storage, separate from Safari's, so set it up from there.
 
-## Files
+## Where the charts are saved
 
-Plain HTML, CSS and JavaScript with no build step: `index.html`, `manifest.webmanifest`, `sw.js` (offline cache) and `icons/`. When you change any file, bump `CACHE` in `sw.js` so installed copies pick up the update.
+Everything is saved on the device itself, in the browser's local storage. Nothing is sent anywhere, and there are no accounts. Anyone else who opens the link gets their own blank chart.
+
+The charts stay for as long as the app is on the Home Screen. They are lost if the app is deleted from the Home Screen, or the iPad is reset or replaced. To be safe:
+
+- **Back up file** saves every chart to one file. On an iPad it opens the Share menu, so you can Save to Files, AirDrop it or email it.
+- **Restore** loads a backup file, on the same iPad or another one. You can undo right after.
+
+## How it's built
+
+Plain HTML, CSS and JavaScript, with no build step and no outside libraries.
+
+| File | What it is |
+| --- | --- |
+| `index.html` | The page and its styles |
+| `app.js` | Everything the app does |
+| `sw.js` | Offline support (service worker) |
+| `manifest.webmanifest` | Home Screen name, icon and colors |
+| `icons/` | App icons, favicon and Dusty |
+| `docs/` | README screenshots |
+
+To run it locally, serve the folder with any static server, for example `python3 -m http.server`, and open the address it prints.
+
+When you change any file, bump `CACHE` in `sw.js` so installed copies pick up the update on their next launch. The page sets a Content-Security-Policy that only allows its own files, so keep scripts in `app.js` rather than inline.

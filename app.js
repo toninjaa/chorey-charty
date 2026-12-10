@@ -73,17 +73,18 @@ const ring=p=>`<svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle 
 function cell(sh,c,d,i){
  const p=prog(c,d),f=p.n===p.t,lab=`${c.name}, ${DN[i]}: ${c.steps.length?p.n+' of '+p.t+' steps':f?'done':'not done'}`;
  const inner=f?sticker(sh):!c.steps.length?'':p.n?ring(p):`<b class="z">0/${p.t}</b>`;
- return `<td class="${i===today?'tod':''}"><button class="tick${f?' on':''}" data-c="${esc(c.id)}" data-d="${d}" aria-label="${esc(lab)}"${c.steps.length?' aria-haspopup="dialog"':` aria-pressed="${f}"`}>${inner}</button></td>`;
+ const fresh=popNext&&popNext.c===c.id&&popNext.d===d;
+ return `<td class="${i===today?'tod':''}"><button class="tick${f?' on':''}${f&&fresh?' pop':''}" data-c="${esc(c.id)}" data-d="${d}" aria-label="${esc(lab)}"${c.steps.length?' aria-haspopup="dialog"':` aria-pressed="${f}"`}>${inner}</button></td>`;
 }
 function applyTheme(sh){
  const b=document.body.style;
  b.setProperty('--bgL',BGS[sh.bg][1]);b.setProperty('--bgD',BGS[sh.bg][2]);
  b.setProperty('--acc',PAL[sh.col][1]);b.setProperty('--shL',PAL[sh.col][2]);
  const dark=matchMedia('(prefers-color-scheme: dark)').matches;
- document.querySelector('meta[name=theme-color]').content=BGS[sh.bg][dark?2:1];
+ document.querySelector('meta[name=theme-color]').content=dark?'#141210':'#efe9dd';
 }
 function renderTabs(){
- $('#tabs').innerHTML=state.sheets.map((sh,i)=>`<button class="tab" role="tab" data-t="${i}" aria-selected="${i===state.active}"><span class="dot" style="background:${BGS[sh.bg][1]}"><svg aria-hidden="true" style="fill:${PAL[sh.col][1]}"><use href="#sh-${sh.shape}"/></svg></span><span>${esc(label(sh,i))}</span><small>${count(sh)}</small></button>`).join('')
+ $('#tabs').innerHTML=state.sheets.map((sh,i)=>`<button class="tab" role="tab" data-t="${i}" aria-controls="page" aria-selected="${i===state.active}" style="--tbL:${BGS[sh.bg][1]};--tbD:${BGS[sh.bg][2]}"><svg aria-hidden="true" style="fill:${PAL[sh.col][1]}"><use href="#sh-${sh.shape}"/></svg><span>${esc(label(sh,i))}</span><small>${count(sh)}</small></button>`).join('')
   +'<button class="tab add" id="addp">+ Add person</button>';
 }
 function render(){
@@ -122,9 +123,10 @@ function drawSteps(){
  $('#dsT').textContent=c.name;$('#dsS').textContent=`${DN[i]} · ${p.n} of ${p.t} done${p.n===p.t?' — sticker earned!':''}`;
  $('#dsL').innerHTML=c.steps.map(s=>`<label class="chk${v.includes(s.id)?' ok':''}"><input type="checkbox" data-s="${esc(s.id)}"${v.includes(s.id)?' checked':''}><span>${esc(s.t)}</span></label>`).join('');
 }
+let popNext=null;
 const dayDone=(sh,d)=>sh.chores.length>0&&sh.chores.every(c=>full(c,d));
 function changed(c,d,fn){
- const was=full(c,d),wasDay=dayDone(S(),d);fn();if(!was&&full(c,d))cheer();save();render();
+ const was=full(c,d),wasDay=dayDone(S(),d);fn();if(!was&&full(c,d)){cheer();popNext={c:c.id,d}}save();render();popNext=null;
  if(!wasDay&&dayDone(S(),d))celebrate(d);
 }
 /* fireworks when the last chore of a day is done */
@@ -139,10 +141,10 @@ function fireworks(){
  const cv=document.createElement('canvas');cv.className='fw';cv.setAttribute('aria-hidden','true');document.body.append(cv);
  const dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;
  const g=cv.getContext('2d');g.scale(dpr,dpr);
- const cols=[PAL[S().col][1],'#ffd23f','#ffffff','#ff9fb8','#7fe3df','#9b51e0','#3aa655'];
+ const cols=[PAL[S().col][1],'#e0457b','#9b51e0','#12a4a4','#2f7de1','#f28c1b','#3aa655'];
  const rockets=[],parts=[],t0=performance.now();let last=t0;
  for(let k=0;k<8;k++)rockets.push({at:k*230+Math.random()*120,x:W*(.12+Math.random()*.76),y:H+10,ty:H*(.12+Math.random()*.32),c:cols[k%cols.length],done:false});
- const burst=r=>{const n=64;for(let j=0;j<n;j++){const a=j/n*Math.PI*2+Math.random()*.1,s=1.8+Math.random()*4.2;parts.push({x:r.x,y:r.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,c:Math.random()<.2?'#fff':r.c})}};
+ const burst=r=>{const n=64;for(let j=0;j<n;j++){const a=j/n*Math.PI*2+Math.random()*.1,s=1.8+Math.random()*4.2;parts.push({x:r.x,y:r.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,c:Math.random()<.1?'#fff':r.c})}};
  function frame(now){
   const t=now-t0,k=Math.min(3,(now-last)/16.7);last=now;g.clearRect(0,0,W,H);
   for(const r of rockets){if(r.done||t<r.at)continue;r.y-=((r.y-r.ty)*.09+2.5)*k;
@@ -226,7 +228,6 @@ document.addEventListener('click',e=>{
  if(c.steps.length){openSteps(c.id,d);return}
  changed(c,d,()=>{c.done[d]=done(c,d).includes('*')?[]:['*']});
 });
-$('#add').onclick=()=>openEdit(null);
 
 /* clear week, remove chart, undo */
 let tt=0,undoFn=null;
@@ -255,34 +256,17 @@ $('#bk').onclick=()=>{
  if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Chorey Charty backup'}).catch(()=>{});
  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 };
-/* copy all: the whole app's data as text, for pasting into Notes */
-const backupText=()=>'Chorey Charty backup '+now.toLocaleDateString()+'\n'+JSON.stringify(state);
-$('#cp').onclick=async()=>{
- save(true);const txt=backupText(),n=state.sheets.length;
- try{await navigator.clipboard.writeText(txt);toast(`Copied all ${n} chart${n>1?'s':''}. Paste it somewhere safe, like Notes.`)}
- catch(e){$('#xT').value=txt;$('#dx').showModal();$('#xT').select()}
-};
-$('#xX').onclick=()=>$('#dx').close();
-/* restore from pasted text or a file */
+/* restore from a backup file */
 function restoreFrom(text){
  if(text.length>5e6)throw new Error('too big');
- const a=text.indexOf('{'),b=text.lastIndexOf('}');if(a<0||b<a)throw new Error('no data');
- const s=normState(JSON.parse(text.slice(a,b+1)));if(!s)throw new Error('not a backup');
+ const s=normState(JSON.parse(text));if(!s)throw new Error('not a backup');
  const prev=clone(state);state=s;save(true);render();
  const n=s.sheets.length;toast(`Restored ${n} chart${n>1?'s':''}`,()=>{state=normState(prev);save(true);render()});
 }
-$('#rs').onclick=()=>{$('#pT').value='';$('#pE').hidden=true;$('#dp').showModal()};
-$('#pN').onclick=()=>$('#dp').close();
-$('#pF').onclick=()=>$('#rf').click();
-$('#fp').addEventListener('submit',e=>{
- e.preventDefault();
- try{restoreFrom($('#pT').value);$('#dp').close()}
- catch(err){$('#pE').textContent='That doesn’t look like a Chorey Charty backup. Paste everything you copied, from the first line to the last.';$('#pE').hidden=false}
-});
+$('#rs').onclick=()=>$('#rf').click();
 $('#rf').addEventListener('change',async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
- try{restoreFrom(await f.text());$('#dp').close()}
- catch(err){$('#pE').textContent='That file isn’t a Chorey Charty backup.';$('#pE').hidden=false}
+ try{restoreFrom(await f.text())}catch(err){toast('That file isn’t a Chorey Charty backup.')}
 });
 
 render();

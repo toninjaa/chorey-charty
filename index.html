@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Chorey Charty</title>
 <meta name="description" content="Weekly chore charts, one per person, Monday to Friday, with sticker rewards and per-chore checklists. Works offline and installs to the Home Screen.">
-<meta name="theme-color" content="#ffd23f">
+<meta name="theme-color" content="#efe9dd">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Chores">
@@ -22,30 +22,34 @@
    PICTURE: the chart itself, big; each person picks their ground colour and sticker shape.
    COLOUR and TYPE: one pastel ground per chart, white paper, bold sticker colour; Apple's rounded system face.
    LAYOUT: mascot + wordmark, person tabs, big editable name + progress, chart card, notes. */
-:root{color-scheme:light dark;--card:#fffdf7;--ink:#1d1a16;--mute:#6b6358;--line:#ece4d3;--soft:#f6f0e2;--warn:#d63b24;--dash:#cbbf9f}
-@media (prefers-color-scheme:dark){:root{--card:#1d1b17;--ink:#f4efe4;--mute:#b3aa9b;--line:#38332b;--soft:#28251f;--warn:#ff7a63;--dash:#5a5242}}
+:root{color-scheme:light dark;--desk:#efe9dd;--card:#fffdf7;--ink:#1d1a16;--mute:#6b6358;--line:#ece4d3;--soft:#f6f0e2;--warn:#d63b24;--dash:#cbbf9f}
+@media (prefers-color-scheme:dark){:root{--desk:#141210;--card:#1d1b17;--ink:#f4efe4;--mute:#b3aa9b;--line:#38332b;--soft:#28251f;--warn:#ff7a63;--dash:#5a5242}}
 body{--bg:var(--bgL,#ffd23f);--shade:var(--shL,#a8301f);--accent:var(--acc,#ef4f37)}
 @media (prefers-color-scheme:dark){body{--bg:var(--bgD,#2a2310);--shade:#000}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;overflow-x:clip;touch-action:manipulation;transition:background-color .3s}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.55 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;overflow-x:clip;touch-action:manipulation}
 .band{padding:max(env(safe-area-inset-top),clamp(14px,2.5vw,32px)) max(env(safe-area-inset-right),5vw,16px) max(env(safe-area-inset-bottom),32px) max(env(safe-area-inset-left),5vw,16px);max-width:1240px;margin:0 auto}
 h2{font-weight:800;line-height:1.1;margin:0;text-wrap:balance}
 button{font:inherit;color:inherit;cursor:pointer}
-.hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.hd{display:flex;align-items:center;gap:12px;margin-bottom:8px}
 .mascot{width:clamp(64px,9vw,92px);height:auto;flex:none;filter:drop-shadow(0 3px 0 rgba(0,0,0,.12))}
 .mascot.hop{animation:hop .6s cubic-bezier(.3,1.6,.5,1)}
 @keyframes hop{0%,100%{transform:none}35%{transform:translateY(-14px) rotate(-6deg)}70%{transform:translateY(0) scale(1.06,.94)}}
 .brand{font-weight:900;font-size:clamp(26px,3.4vw,34px);line-height:1;letter-spacing:-.01em}
-.brand small{display:block;font-size:14px;font-weight:800;letter-spacing:0;color:color-mix(in srgb,var(--ink) 72%,var(--bg));margin-top:4px}
-.tabs{display:flex;gap:10px;margin:0 0 16px;overflow-x:auto;padding:3px 3px 6px;scroll-snap-type:x proximity}
-.tab{flex:none;width:clamp(150px,22vw,240px);min-height:52px;border-radius:16px;border:2.5px solid var(--ink);background:color-mix(in srgb,var(--card) 35%,transparent);font-weight:800;font-size:17px;display:flex;align-items:center;gap:10px;padding:6px 12px;text-align:start;scroll-snap-align:start}
-.tab .dot{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;border:2px solid rgba(0,0,0,.15)}
-.tab .dot svg{width:22px;height:22px}
+.tabs{display:flex;gap:6px;align-items:flex-end;overflow-x:auto;padding:8px 16px 0;scroll-snap-type:x proximity;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{--tb:var(--tbL,#ffd23f);flex:none;width:clamp(130px,20vw,220px);min-height:52px;border:0;border-radius:16px 16px 0 0;background:var(--tb);font-weight:800;font-size:17px;display:flex;align-items:center;gap:8px;padding:8px 14px 10px;text-align:start;scroll-snap-align:start;transform:translateY(6px);filter:saturate(.7) brightness(.94);box-shadow:inset 0 -8px 10px -8px rgba(0,0,0,.25);transition:transform .15s}
+@media (prefers-color-scheme:dark){.tab{--tb:var(--tbD,#2a2310)}}
+.tab:hover{transform:translateY(3px)}
+.tab[aria-selected=true]{transform:none;filter:none;box-shadow:none;min-height:58px}
+.tab svg{width:24px;height:24px;flex:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.25))}
 .tab span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tab small{font-size:14px;font-weight:800;opacity:.75;white-space:nowrap}
-.tab[aria-selected=true]{background:var(--ink);color:var(--card)}
-.tab.add{width:auto;border-style:dashed;white-space:nowrap;background:none}
+.tab small{font-size:14px;font-weight:800;opacity:.7;white-space:nowrap}
+.tab.add{width:auto;background:none;border:2.5px dashed color-mix(in srgb,var(--ink) 35%,var(--desk));border-bottom:0;filter:none;box-shadow:none;color:color-mix(in srgb,var(--ink) 75%,var(--desk));white-space:nowrap}
+.page{background:var(--bg);border-radius:22px;padding:clamp(16px,2.6vw,28px);box-shadow:0 16px 36px -18px rgba(0,0,0,.4);transition:background-color .3s}
+.foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;align-items:center;margin-top:16px;font-size:14px;font-weight:700;color:var(--mute)}
+.foot span{margin-inline-end:auto}
 .top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between;margin-bottom:18px}
 .who{flex:1 1 320px}
 .who label{display:block;font-size:14px;font-weight:800;color:color-mix(in srgb,var(--ink) 72%,var(--bg))}
@@ -80,7 +84,7 @@ thead .tod{border-radius:14px 14px 0 0}
 .tick{position:relative;width:56px;height:56px;border-radius:14px;border:2.5px dashed var(--dash);background:transparent;display:inline-grid;place-items:center;user-select:none;-webkit-user-select:none}
 .tick:hover{border-style:solid;border-color:var(--ink)}
 .tick.on{border:0}
-.tick.on svg.st{animation:pop .35s ease-out}
+.tick.pop svg.st{animation:pop .35s ease-out}
 .tick svg.st{width:50px;height:50px;fill:var(--accent);filter:drop-shadow(0 2px 0 var(--shade))}
 .tick .ring{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px)}
 .ring circle{fill:none;stroke-width:4}.ring .trk{stroke:var(--line)}.ring .bar{stroke:var(--accent);stroke-linecap:round}
@@ -120,10 +124,8 @@ input[type=text]{width:100%;font:inherit;font-size:16px;min-height:44px;padding:
 .toast button{background:none;border:2px solid var(--card);color:var(--card);border-radius:10px;min-height:40px;padding:4px 12px;font-weight:800}
 [hidden]{display:none!important}
 .fw{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}
-textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,Menlo,monospace;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--soft);color:var(--ink);resize:vertical}
-.err{color:var(--warn);font-weight:800;margin:8px 0 0}
-@media (prefers-reduced-motion:reduce){.tick.on svg.st,.mascot.hop{animation:none}.meter i,body{transition:none}}
-@media(max-width:600px){.top{align-items:stretch}.tools .btn{flex:1}th.chore{width:auto}.name span{font-size:15px}.tick{width:44px;height:44px}.tick svg.st{width:40px;height:40px}th,td{padding:6px 3px}.tab small{display:none}}
+@media (prefers-reduced-motion:reduce){.tick.pop svg.st,.mascot.hop{animation:none}.meter i,.page,.tab{transition:none}}
+@media(max-width:600px){.top{align-items:stretch}.tools .btn{flex:1}th.chore{width:auto}.name span{font-size:15px}.tick{width:44px;height:44px}.tick svg.st{width:40px;height:40px}th,td{padding:6px 3px}.tab small{display:none}.tab{width:118px;font-size:16px;padding:8px 10px 10px}.tabs{padding:6px 10px 0}}
 </style>
 </head>
 <body>
@@ -140,21 +142,26 @@ textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,Menlo,monospace;
  <symbol id="sh-rocket" viewBox="0 0 24 24"><path d="M12 1.5c3.6 2.6 5.3 6.6 4.6 11.5l2.9 3.2-.6 5-3.8-2.7H8.9l-3.8 2.7-.6-5L7.4 13C6.7 8.1 8.4 4.1 12 1.5z"/><circle cx="12" cy="9" r="2.3" fill="#fff"/></symbol>
 </svg>
 <main class="band">
- <header class="hd"><img class="mascot" id="dusty" src="icons/mascot.svg" alt="Dusty the dust bunny" width="92" height="92"><div class="brand">Chorey Charty<small>Dusty’s chore chart</small></div></header>
+ <header class="hd"><img class="mascot" id="dusty" src="icons/mascot.svg" alt="Dusty the dust bunny" width="92" height="92"><div class="brand">Chorey Charty</div></header>
+ <div class="book">
  <div class="tabs" role="tablist" aria-label="People" id="tabs"></div>
+ <section class="page" role="tabpanel" id="page">
  <div id="ban"></div>
  <div class="top">
   <div class="who"><label for="nm">Whose chart is this?</label><input id="nm" type="text" maxlength="30" placeholder="Add a name" autocomplete="off" enterkeyhint="done"><p class="wk" id="wk">This week</p></div>
   <div class="prog"><p><span id="pl">Stickers this week</span><span id="pt">0 of 0</span></p><div class="meter"><i id="pb"></i></div></div>
-  <div class="tools"><button class="btn pri" id="add">+ Add chore</button><button class="btn" id="cz">Colors &amp; stickers</button><button class="btn warn" id="clr">Clear week</button></div>
+  <div class="tools"><button class="btn" id="cz">Colors &amp; stickers</button><button class="btn warn" id="clr">Clear week</button></div>
  </div>
  <div class="card"><div class="scroll"><table>
   <thead><tr id="hr"></tr></thead><tbody id="tb"></tbody>
  </table></div></div>
  <div class="notes">
-  <p>Tap a day to tick it off. Chores with a checklist open their steps and earn a sticker when every step is done. Tap a chore’s name to edit it. Everything is saved on this device.</p>
-  <div class="tools"><button class="btn warn" id="rm">Remove this chart</button><button class="btn" id="cp">Copy all</button><button class="btn" id="bk">Back up file</button><button class="btn" id="rs">Restore</button><input type="file" id="rf" accept="application/json,.json,text/plain,.txt" hidden></div>
+  <p>Tap a day to tick it off. Chores with a checklist open their steps and earn a sticker when every step is done. Tap a chore’s name to edit it.</p>
+  <div class="tools"><button class="btn warn" id="rm">Remove this chart</button></div>
  </div>
+ </section>
+ </div>
+ <div class="foot"><span>Saved on this device.</span><button class="btn" id="bk">Back up file</button><button class="btn" id="rs">Restore</button><input type="file" id="rf" accept="application/json,.json" hidden></div>
 </main>
 
 <dialog id="ds"><div class="dh"><h2 id="dsT"></h2><p id="dsS"></p></div><div class="db" id="dsL"></div>
@@ -179,14 +186,6 @@ textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,Menlo,monospace;
 
 <dialog id="dr"><div class="dh"><h2 id="drT">Remove this chart?</h2><p>Its chores and stickers are deleted from this device. You can undo right after.</p></div>
  <div class="df"><button class="btn" id="drN">Keep</button><button class="btn pri" id="drY">Remove chart</button></div></dialog>
-
-<dialog id="dp"><form id="fp"><div class="dh"><h2>Restore your charts</h2><p>Paste the text you saved with Copy all, or choose a backup file. This replaces everything on this device, and you can undo right after.</p></div>
- <div class="db"><textarea id="pT" aria-label="Pasted backup" placeholder="Paste here" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><p class="err" id="pE" hidden></p></div>
- <div class="df"><button type="button" class="btn" id="pF">Choose file</button><span class="sp"></span><button type="button" class="btn" id="pN">Cancel</button><button class="btn pri">Restore</button></div></form></dialog>
-
-<dialog id="dx"><div class="dh"><h2>Copy this text</h2><p>Your iPad didn’t let the app copy by itself. Tap in the box, Select All, Copy, then paste it somewhere safe like Notes.</p></div>
- <div class="db"><textarea id="xT" readonly aria-label="Backup text"></textarea></div>
- <div class="df"><button class="btn pri" id="xX">Done</button></div></dialog>
 
 <div class="toast" id="to" role="status"><span id="toT"></span><button id="toU">Undo</button></div>
 
