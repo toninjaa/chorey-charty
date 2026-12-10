@@ -84,15 +84,18 @@ function applyTheme(sh){
  document.querySelector('meta[name=theme-color]').content=dark?'#141210':'#efe9dd';
 }
 function renderTabs(){
- $('#tabs').innerHTML=state.sheets.map((sh,i)=>`<button class="tab" role="tab" data-t="${i}" aria-controls="page" aria-selected="${i===state.active}" style="--tbL:${BGS[sh.bg][1]};--tbD:${BGS[sh.bg][2]}"><svg aria-hidden="true" style="fill:${PAL[sh.col][1]}"><use href="#sh-${sh.shape}"/></svg><span>${esc(label(sh,i))}</span><small>${count(sh)}</small></button>`).join('')
-  +'<button class="tab add" id="addp">+ Add person</button>';
+ $('#tabs').innerHTML=state.sheets.map((sh,i)=>{
+  const st=`--tbL:${BGS[sh.bg][1]};--tbD:${BGS[sh.bg][2]}`,ic=`<svg aria-hidden="true" style="fill:${PAL[sh.col][1]}"><use href="#sh-${sh.shape}"/></svg>`;
+  return i===state.active
+   ?`<div class="tab" role="tab" aria-selected="true" aria-controls="page" data-t="${i}" style="${st}">${ic}<input class="tabname" id="nm" type="text" value="${esc(sh.name)}" placeholder="Name" maxlength="30" autocomplete="off" enterkeyhint="done" aria-label="Name on this chart"><small>${count(sh)}</small></div>`
+   :`<button class="tab" role="tab" aria-selected="false" aria-controls="page" data-t="${i}" style="${st}">${ic}<span>${esc(label(sh,i))}</span><small>${count(sh)}</small></button>`;
+ }).join('')+'<button class="tab add" id="addp">+ Add person</button>';
 }
 function render(){
  const sh=S(),ch=sh.chores.sort((a,b)=>a.order-b.order);
  applyTheme(sh);
  $('#rm').hidden=state.sheets.length<2;
  document.title=sh.name.trim()?sh.name.trim()+'’s chores':'Chorey Charty';
- if(document.activeElement!==$('#nm'))$('#nm').value=sh.name;
  renderTabs();
  $('#hr').innerHTML='<th class="chore" scope="col">Chore</th>'+D.map((d,i)=>`<th scope="col" class="${i===today?'tod':''}">${DS[i]}<small>${ch.filter(c=>full(c,d)).length}/${ch.length}</small></th>`).join('');
  const src=state.sheets.map((s,i)=>[s,i]).filter(([s,i])=>i!==state.active&&s.chores.length);
@@ -111,8 +114,8 @@ const dusty=$('#dusty');
 function cheer(){dusty.classList.remove('hop');void dusty.offsetWidth;dusty.classList.add('hop')}
 dusty.addEventListener('animationend',()=>dusty.classList.remove('hop'));
 dusty.addEventListener('click',cheer);
-$('#nm').addEventListener('input',e=>{S().name=e.target.value;document.title=e.target.value.trim()?e.target.value.trim()+'’s chores':'Chorey Charty';renderTabs();save()});
-$('#nm').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+$('#tabs').addEventListener('input',e=>{if(e.target.id!=='nm')return;S().name=e.target.value;document.title=e.target.value.trim()?e.target.value.trim()+'’s chores':'Chorey Charty';save()});
+$('#tabs').addEventListener('keydown',e=>{if(e.target.id==='nm'&&e.key==='Enter')e.target.blur()});
 
 /* step checklist dialog */
 let cur=null;
@@ -125,9 +128,23 @@ function drawSteps(){
 }
 let popNext=null;
 const dayDone=(sh,d)=>sh.chores.length>0&&sh.chores.every(c=>full(c,d));
+const weekDone=sh=>D.every(d=>dayDone(sh,d));
 function changed(c,d,fn){
- const was=full(c,d),wasDay=dayDone(S(),d);fn();if(!was&&full(c,d)){cheer();popNext={c:c.id,d}}save();render();popNext=null;
- if(!wasDay&&dayDone(S(),d))celebrate(d);
+ const was=full(c,d),wasDay=dayDone(S(),d),wasWeek=weekDone(S());fn();if(!was&&full(c,d)){cheer();popNext={c:c.id,d}}save();render();popNext=null;
+ if(!wasWeek&&weekDone(S()))finale();
+ else if(!wasDay&&dayDone(S(),d))celebrate(d);
+}
+/* the big show when every sticker of the week is filled */
+function finale(){
+ const sh=S(),wait=$('#ds').open;
+ if(wait)setTimeout(()=>$('#ds').close(),350);
+ setTimeout(()=>{party(sh);if(!calm())fireworks(true)},wait?380:60);
+}
+function party(sh){
+ const who=sh.name.trim(),el=document.createElement('div');el.className='party';el.setAttribute('role','status');
+ el.innerHTML=`<svg aria-hidden="true" style="fill:${PAL[sh.col][1]}"><use href="#sh-${sh.shape}"/></svg><b>Whole week done!</b><span>${who?esc(who)+' filled every day with '+esc(shapeName(sh).toLowerCase())+'.':'Every chore, every day.'}</span>`;
+ document.body.append(el);cheer();setTimeout(cheer,700);setTimeout(cheer,1400);
+ setTimeout(()=>el.classList.add('out'),4200);setTimeout(()=>el.remove(),4800);
 }
 /* fireworks when the last chore of a day is done */
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -137,21 +154,24 @@ function celebrate(d){
  if($('#ds').open)setTimeout(()=>$('#ds').close(),350);
  if(!calm())setTimeout(fireworks,$('#ds').open?380:60);
 }
-function fireworks(){
+function fireworks(big){
  const cv=document.createElement('canvas');cv.className='fw';cv.setAttribute('aria-hidden','true');document.body.append(cv);
  const dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;
  const g=cv.getContext('2d');g.scale(dpr,dpr);
  const cols=[PAL[S().col][1],'#e0457b','#9b51e0','#12a4a4','#2f7de1','#f28c1b','#3aa655'];
  const rockets=[],parts=[],t0=performance.now();let last=t0;
- for(let k=0;k<8;k++)rockets.push({at:k*230+Math.random()*120,x:W*(.12+Math.random()*.76),y:H+10,ty:H*(.12+Math.random()*.32),c:cols[k%cols.length],done:false});
- const burst=r=>{const n=64;for(let j=0;j<n;j++){const a=j/n*Math.PI*2+Math.random()*.1,s=1.8+Math.random()*4.2;parts.push({x:r.x,y:r.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,c:Math.random()<.1?'#fff':r.c})}};
+ const R=big?24:8,gap=big?150:230;
+ for(let k=0;k<R;k++)rockets.push({at:k*gap+Math.random()*120,x:W*(.08+Math.random()*.84),y:H+10,ty:H*(.08+Math.random()*(big?.4:.32)),c:cols[(k+(big?Math.floor(Math.random()*7):0))%cols.length],done:false});
+ const N=big?100:64,SP=big?5.6:4.2,RAD=big?3.8:3.2,FADE=big?.0095:.0115;
+ const burst=r=>{for(let j=0;j<N;j++){const a=j/N*Math.PI*2+Math.random()*.1,s=1.8+Math.random()*SP;parts.push({x:r.x,y:r.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,c:Math.random()<.1?'#fff':r.c})}
+  if(big){const c2=cols[Math.floor(Math.random()*cols.length)];for(let j=0;j<30;j++){const a=j/30*Math.PI*2,s=1.2+Math.random()*1.4;parts.push({x:r.x,y:r.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.9,c:c2})}}};
  function frame(now){
   const t=now-t0,k=Math.min(3,(now-last)/16.7);last=now;g.clearRect(0,0,W,H);
   for(const r of rockets){if(r.done||t<r.at)continue;r.y-=((r.y-r.ty)*.09+2.5)*k;
    g.fillStyle=r.c;g.globalAlpha=.35;g.fillRect(r.x-1,r.y,2,18);g.globalAlpha=1;g.beginPath();g.arc(r.x,r.y,3,0,7);g.fill();
    if(r.y-r.ty<5){r.done=true;burst(r)}}
-  for(const p of parts){p.vy+=.06*k;p.vx*=.985;p.vy*=.985;p.x+=p.vx*k;p.y+=p.vy*k;p.life-=.0115*k;
-   if(p.life>0){g.globalAlpha=p.life;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,3.2,0,7);g.fill()}}
+  for(const p of parts){p.vy+=.06*k;p.vx*=.985;p.vy*=.985;p.x+=p.vx*k;p.y+=p.vy*k;p.life-=FADE*k;
+   if(p.life>0){g.globalAlpha=p.life;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,RAD,0,7);g.fill()}}
   g.globalAlpha=1;
   if(rockets.some(r=>!r.done)||parts.some(p=>p.life>0))requestAnimationFrame(frame);else cv.remove();
  }
@@ -221,7 +241,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.copy){const o=state.sheets[+t.dataset.copy];if(o){S().chores=o.chores.map(c=>({...mk({name:c.name},c.order),steps:c.steps.map(s=>({id:uid(),t:s.t}))}));save();render()}return}
  if(t.id==='bnK'){state.week=WK;save();render();return}
  if(t.id==='bnY'){clearWeek(state.sheets.map((_,i)=>i));return}
- if(t.dataset.t){state.active=+t.dataset.t;save();render();return}
+ if(t.dataset.t){if(+t.dataset.t===state.active){if(e.target.id!=='nm')$('#nm').focus();return}state.active=+t.dataset.t;save();render();return}
  if(t.hasAttribute('data-new')){openEdit(null);return}
  if(t.dataset.e){openEdit(t.dataset.e);return}
  const c=byId(t.dataset.c),d=t.dataset.d;if(!c)return;

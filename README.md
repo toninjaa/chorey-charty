@@ -9,24 +9,24 @@
 
 ## What it does
 
-- **A notebook with one page per person.** Tap **+ Add person**, type a name, and they get their own divider tab in their color. A new page can copy someone else's chores, start with 12 starter chores, or start empty.
+- **A notebook with one page per person.** Tap **+ Add person** and they get their own divider tab in their color. Tap the name on the selected tab to type or change it. A new page can copy someone else's chores, start with 12 starter chores, or start empty.
 - **Add chores** from the "+ Add a chore" row at the bottom of each page. Tap a chore's name to rename it, move it up, give it a checklist or delete it.
 - **Chores with checklists.** One chore can hold several steps, like "Tidy bedroom" → hamper, toys, floor, desk, trash. A ring fills as steps are ticked, and the day earns a sticker when every step is done.
-- **Their own look.** Each chart picks a background color, a sticker shape (stars, hearts, flowers, paw prints, moons, lightning, crowns, smiley faces, suns or rockets) and a sticker color.
-- **Fireworks** when the last chore of a day is done, and Dusty hops for every sticker. Turning on Reduce Motion keeps it calm.
-- **A fresh start each week.** Clear one chart or everyone's, with undo. On a new week it offers to clear last week's stickers.
+- **Their own look.** The cog at the top right of each page opens colors and stickers: each chart picks a background color, a sticker shape (stars, hearts, flowers, paw prints, moons, lightning, crowns, smiley faces, suns or rockets) and a sticker color.
+- **Fireworks** when the last chore of a day is done, and a bigger fireworks finale when every sticker of the week is filled. Dusty hops for every sticker. Turning on Reduce Motion keeps it calm.
+- **A fresh start each week.** **Clear week** at the bottom of the page clears one chart or everyone's, with undo. On a new week it offers to clear last week's stickers.
 - **Works offline** once it's installed.
 
 <table>
 <tr>
 <td width="33%"><img src="docs/checklist.jpg" alt="A chore's checklist open for Wednesday, two of five steps ticked"></td>
 <td width="33%"><img src="docs/colors.jpg" alt="The colors and stickers panel on Sam's chart: sky background, heart stickers, pink sticker color"></td>
-<td width="33%"><img src="docs/fireworks.jpg" alt="Fireworks over the chart after every Wednesday chore is done"></td>
+<td width="33%"><img src="docs/finale.jpg" alt="The whole-week finale: fireworks over a chart full of stars and a Whole week done! card"></td>
 </tr>
 <tr>
 <td align="center">Checklist inside a chore</td>
 <td align="center">Colors &amp; stickers per chart</td>
-<td align="center">Fireworks when a day is done</td>
+<td align="center">Whole-week finale</td>
 </tr>
 </table>
 
