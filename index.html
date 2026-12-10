@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chorey Charty</title>
+<meta name="description" content="Weekly chore charts, one per person, Monday to Friday, with sticker rewards and per-chore checklists. Works offline and installs to the Home Screen.">
+<meta name="theme-color" content="#ffd23f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chores">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/svg+xml" href="icons/mascot.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<style>
+/* VOICE: warm, cheerful, household — a chart a family actually uses.
+   IDEA: the paper sticker chart taped to the fridge, kept by Dusty the dust bunny.
+   PICTURE: the chart itself, big; each person picks their ground colour and sticker shape.
+   COLOUR and TYPE: one pastel ground per chart, white paper, bold sticker colour; Apple's rounded system face.
+   LAYOUT: mascot + wordmark, person tabs, big editable name + progress, chart card, notes. */
+:root{color-scheme:light dark;--card:#fffdf7;--ink:#1d1a16;--mute:#6b6358;--line:#ece4d3;--soft:#f6f0e2;--warn:#d63b24;--dash:#cbbf9f}
+@media (prefers-color-scheme:dark){:root{--card:#1d1b17;--ink:#f4efe4;--mute:#b3aa9b;--line:#38332b;--soft:#28251f;--warn:#ff7a63;--dash:#5a5242}}
+body{--bg:var(--bgL,#ffd23f);--shade:var(--shL,#a8301f);--accent:var(--acc,#ef4f37)}
+@media (prefers-color-scheme:dark){body{--bg:var(--bgD,#2a2310);--shade:#000}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;overflow-x:clip;touch-action:manipulation;transition:background-color .3s}
+.band{padding:max(env(safe-area-inset-top),clamp(14px,2.5vw,32px)) max(env(safe-area-inset-right),5vw,16px) max(env(safe-area-inset-bottom),32px) max(env(safe-area-inset-left),5vw,16px);max-width:1240px;margin:0 auto}
+h2{font-weight:800;line-height:1.1;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+.hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.mascot{width:clamp(64px,9vw,92px);height:auto;flex:none;filter:drop-shadow(0 3px 0 rgba(0,0,0,.12))}
+.mascot.hop{animation:hop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes hop{0%,100%{transform:none}35%{transform:translateY(-14px) rotate(-6deg)}70%{transform:translateY(0) scale(1.06,.94)}}
+.brand{font-weight:900;font-size:clamp(26px,3.4vw,34px);line-height:1;letter-spacing:-.01em}
+.brand small{display:block;font-size:14px;font-weight:800;letter-spacing:0;color:color-mix(in srgb,var(--ink) 72%,var(--bg));margin-top:4px}
+.tabs{display:flex;gap:10px;margin:0 0 16px;overflow-x:auto;padding:3px 3px 6px;scroll-snap-type:x proximity}
+.tab{flex:none;width:clamp(150px,22vw,240px);min-height:52px;border-radius:16px;border:2.5px solid var(--ink);background:color-mix(in srgb,var(--card) 35%,transparent);font-weight:800;font-size:17px;display:flex;align-items:center;gap:10px;padding:6px 12px;text-align:start;scroll-snap-align:start}
+.tab .dot{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;border:2px solid rgba(0,0,0,.15)}
+.tab .dot svg{width:22px;height:22px}
+.tab span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab small{font-size:14px;font-weight:800;opacity:.75;white-space:nowrap}
+.tab[aria-selected=true]{background:var(--ink);color:var(--card)}
+.tab.add{width:auto;border-style:dashed;white-space:nowrap;background:none}
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.who{flex:1 1 320px}
+.who label{display:block;font-size:14px;font-weight:800;color:color-mix(in srgb,var(--ink) 72%,var(--bg))}
+#nm{font:inherit;font-size:clamp(34px,5vw,50px);font-weight:900;line-height:1.1;color:var(--ink);background:transparent;border:0;border-bottom:3px dashed color-mix(in srgb,var(--ink) 35%,var(--bg));border-radius:0;padding:2px 0;width:100%;max-width:560px}
+#nm::placeholder{color:color-mix(in srgb,var(--ink) 45%,var(--bg))}
+#nm:focus{outline:0;border-bottom-style:solid;border-color:var(--ink)}
+.wk{margin:6px 0 0;font-weight:700;color:color-mix(in srgb,var(--ink) 72%,var(--bg))}
+.prog{flex:1 1 240px;max-width:400px}
+.prog p{margin:0 0 6px;font-weight:800;display:flex;justify-content:space-between;gap:8px}
+.meter{height:14px;border-radius:99px;background:color-mix(in srgb,var(--card) 55%,var(--bg));overflow:hidden;border:2px solid var(--ink)}
+.meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+.btn{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--ink);background:var(--card);font-weight:800}
+.btn.pri{background:var(--ink);color:var(--card)}
+.btn.warn{border-color:var(--warn);color:var(--warn)}
+.btn:focus-visible,.tick:focus-visible,.name:focus-visible,.tab:focus-visible,input:focus-visible,.x:focus-visible,.sw:focus-visible,.addrow button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.banner{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--card);border:2.5px solid var(--ink);border-radius:16px;padding:10px 12px 10px 18px;margin-bottom:16px;font-weight:800}
+.card{background:var(--card);border-radius:20px;box-shadow:0 2px 0 rgba(0,0,0,.12),0 18px 40px -18px rgba(0,0,0,.4);padding:8px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0;min-width:540px}
+th,td{padding:8px 6px;border-bottom:2px dashed var(--line);text-align:center;vertical-align:middle}
+tbody tr:last-child>*{border-bottom:0}
+thead th{font-weight:800;font-size:18px;padding-top:14px}
+thead th small{display:block;font-size:13px;color:var(--mute)}
+th.chore{text-align:start;width:38%;padding-inline-start:14px}
+.tod{background:color-mix(in srgb,var(--bg) 22%,var(--card))}
+thead .tod{border-radius:14px 14px 0 0}
+.name{display:block;width:100%;text-align:start;background:none;border:0;padding:6px 8px;border-radius:10px;min-height:44px}
+.name:hover{background:var(--soft)}
+.name span{font-weight:800;font-size:17px;line-height:1.25;display:block}
+.name small{font-size:13px;color:var(--mute);font-weight:700}
+.tick{position:relative;width:56px;height:56px;border-radius:14px;border:2.5px dashed var(--dash);background:transparent;display:inline-grid;place-items:center;user-select:none;-webkit-user-select:none}
+.tick:hover{border-style:solid;border-color:var(--ink)}
+.tick.on{border:0}
+.tick.on svg.st{animation:pop .35s ease-out}
+.tick svg.st{width:50px;height:50px;fill:var(--accent);filter:drop-shadow(0 2px 0 var(--shade))}
+.tick .ring{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px)}
+.ring circle{fill:none;stroke-width:4}.ring .trk{stroke:var(--line)}.ring .bar{stroke:var(--accent);stroke-linecap:round}
+.tick b{font-size:13px;font-weight:800;position:relative}.tick b.z{color:var(--mute)}
+@keyframes pop{0%{transform:scale(.4) rotate(-30deg)}70%{transform:scale(1.15) rotate(6deg)}100%{transform:none}}
+.addrow td{padding:10px 8px;text-align:start}
+.addrow button{width:100%;min-height:48px;border:2.5px dashed var(--dash);border-radius:14px;background:none;font-weight:800;color:var(--mute)}
+.addrow button:hover{border-color:var(--ink);color:var(--ink)}
+.empty{padding:40px 20px;text-align:center}.empty p{margin:0 0 16px;color:var(--mute);font-weight:700}
+.notes{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center;margin-top:16px;font-size:14px;font-weight:700;color:color-mix(in srgb,var(--ink) 75%,var(--bg))}
+.notes p{margin:0;max-width:62ch}
+dialog{border:0;border-radius:20px;padding:0;width:min(520px,calc(100vw - 24px));background:var(--card);color:var(--ink);box-shadow:0 30px 80px -20px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(20,15,5,.45)}
+.dh{padding:20px 20px 8px}.dh h2{font-size:26px}.dh p{margin:6px 0 0;color:var(--mute);font-weight:700}
+.db{padding:8px 20px;max-height:62vh;overflow:auto}
+.df{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;padding:14px 20px 20px}
+.df .sp{flex:1}
+.chk{display:flex;gap:14px;align-items:center;min-height:52px;padding:6px 10px;border-radius:12px;font-weight:700;font-size:17px;cursor:pointer}
+.chk:hover{background:var(--soft)}
+.chk input{width:26px;height:26px;accent-color:var(--accent);flex:none}
+.chk.ok span{text-decoration:line-through;color:var(--mute)}
+label.f,.lbl{display:block;font-weight:800;margin:12px 0 6px;font-size:14px}
+input[type=text]{width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--soft);color:var(--ink)}
+.srow{display:flex;gap:6px;margin-bottom:6px;align-items:center}
+.x{flex:none;width:44px;height:44px;border-radius:10px;border:2px solid var(--line);background:none;font-size:20px;line-height:1}
+.hint{font-size:13px;color:var(--mute);font-weight:600;margin:4px 0 8px}
+.also{display:flex;gap:10px;align-items:center;font-weight:700;margin-top:14px;min-height:44px}.also input{width:22px;height:22px;accent-color:var(--accent)}
+.sws{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}
+.sw{height:52px;border-radius:14px;border:2px solid var(--line);background:var(--soft);display:grid;place-items:center;padding:0}
+.sw svg{width:32px;height:32px;fill:var(--accent);filter:drop-shadow(0 2px 0 var(--shade))}
+.sw[aria-pressed=true]{border:3px solid var(--ink);box-shadow:0 0 0 2px var(--card) inset}
+.preview{display:flex;align-items:center;gap:14px;padding:12px;border-radius:16px;background:var(--bg);margin-top:4px}
+.preview .tick{background:var(--card)}
+.preview b{font-weight:900;font-size:20px}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,180%);background:var(--ink);color:var(--card);padding:10px 12px 10px 18px;border-radius:14px;display:flex;gap:12px;align-items:center;font-weight:700;transition:transform .25s;z-index:5;max-width:calc(100vw - 24px)}
+.toast.show{transform:translate(-50%,0)}
+.toast button{background:none;border:2px solid var(--card);color:var(--card);border-radius:10px;min-height:40px;padding:4px 12px;font-weight:800}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.tick.on svg.st,.mascot.hop{animation:none}.meter i,body{transition:none}}
+@media(max-width:600px){.top{align-items:stretch}.tools .btn{flex:1}th.chore{width:auto}.name span{font-size:15px}.tick{width:44px;height:44px}.tick svg.st{width:40px;height:40px}th,td{padding:6px 3px}.tab small{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="sh-star" viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.6l-6.2 3.3L7 14 2 9.1l6.9-1z"/></symbol>
+ <symbol id="sh-heart" viewBox="0 0 24 24"><path d="M12 21.2s-7.6-4.6-9.7-9.3C.8 8.5 2.9 4.3 6.8 4.3c2.3 0 3.8 1.3 5.2 3.1 1.4-1.8 2.9-3.1 5.2-3.1 3.9 0 6 4.2 4.5 7.6-2.1 4.7-9.7 9.3-9.7 9.3z"/></symbol>
+ <symbol id="sh-flower" viewBox="0 0 24 24"><circle cx="12" cy="5.6" r="4.4"/><circle cx="18.1" cy="10" r="4.4"/><circle cx="15.8" cy="17.2" r="4.4"/><circle cx="8.2" cy="17.2" r="4.4"/><circle cx="5.9" cy="10" r="4.4"/><circle cx="12" cy="12" r="3.6" fill="#fff6c9"/></symbol>
+ <symbol id="sh-paw" viewBox="0 0 24 24"><path d="M12 11.5c3.4 0 6.6 3.6 6.6 6.3 0 2.2-1.9 3-3.6 3-1.3 0-2-.6-3-.6s-1.7.6-3 .6c-1.7 0-3.6-.8-3.6-3 0-2.7 3.2-6.3 6.6-6.3z"/><ellipse cx="4.4" cy="10" rx="2.3" ry="2.9"/><ellipse cx="8.6" cy="5.3" rx="2.4" ry="3.1"/><ellipse cx="15.4" cy="5.3" rx="2.4" ry="3.1"/><ellipse cx="19.6" cy="10" rx="2.3" ry="2.9"/></symbol>
+ <symbol id="sh-moon" viewBox="0 0 24 24"><path d="M20.5 15.2A9 9 0 0 1 8.8 3.5a9 9 0 1 0 11.7 11.7z"/></symbol>
+ <symbol id="sh-bolt" viewBox="0 0 24 24"><path d="M13.8 1.5 3.8 13.6h6.6L8.9 22.5l11.3-13h-6.9z"/></symbol>
+ <symbol id="sh-crown" viewBox="0 0 24 24"><path d="M2.5 7.5l5 4.2L12 4l4.5 7.7 5-4.2-2 12H4.5z"/><circle cx="2.5" cy="6.8" r="1.8"/><circle cx="12" cy="3.2" r="1.8"/><circle cx="21.5" cy="6.8" r="1.8"/></symbol>
+ <symbol id="sh-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5"/><circle cx="8.4" cy="9.6" r="1.6" fill="#fff"/><circle cx="15.6" cy="9.6" r="1.6" fill="#fff"/><path d="M7.4 13.6a4.8 4.8 0 0 0 9.2 0z" fill="#fff"/></symbol>
+ <symbol id="sh-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.6"/><path d="M12 .8l1.6 3.4h-3.2zM12 23.2l-1.6-3.4h3.2zM.8 12l3.4-1.6v3.2zM23.2 12l-3.4 1.6v-3.2zM4.1 4.1l3.5 1.3-2.2 2.2zM19.9 19.9l-3.5-1.3 2.2-2.2zM19.9 4.1l-1.3 3.5-2.2-2.2zM4.1 19.9l1.3-3.5 2.2 2.2z"/></symbol>
+ <symbol id="sh-rocket" viewBox="0 0 24 24"><path d="M12 1.5c3.6 2.6 5.3 6.6 4.6 11.5l2.9 3.2-.6 5-3.8-2.7H8.9l-3.8 2.7-.6-5L7.4 13C6.7 8.1 8.4 4.1 12 1.5z"/><circle cx="12" cy="9" r="2.3" fill="#fff"/></symbol>
+</svg>
+<main class="band">
+ <header class="hd"><img class="mascot" id="dusty" src="icons/mascot.svg" alt="Dusty the dust bunny" width="92" height="92"><div class="brand">Chorey Charty<small>Dusty’s chore chart</small></div></header>
+ <div class="tabs" role="tablist" aria-label="People" id="tabs"></div>
+ <div id="ban"></div>
+ <div class="top">
+  <div class="who"><label for="nm">Whose chart is this?</label><input id="nm" type="text" maxlength="30" placeholder="Add a name" autocomplete="off" enterkeyhint="done"><p class="wk" id="wk">This week</p></div>
+  <div class="prog"><p><span id="pl">Stickers this week</span><span id="pt">0 of 0</span></p><div class="meter"><i id="pb"></i></div></div>
+  <div class="tools"><button class="btn pri" id="add">+ Add chore</button><button class="btn" id="cz">Colors &amp; stickers</button><button class="btn warn" id="clr">Clear week</button></div>
+ </div>
+ <div class="card"><div class="scroll"><table>
+  <thead><tr id="hr"></tr></thead><tbody id="tb"></tbody>
+ </table></div></div>
+ <div class="notes">
+  <p>Tap a day to tick it off. Chores with a checklist open their steps and earn a sticker when every step is done. Tap a chore’s name to edit it. Everything is saved on this device.</p>
+  <div class="tools"><button class="btn warn" id="rm">Remove this chart</button><button class="btn" id="bk">Back up</button><button class="btn" id="rs">Restore</button><input type="file" id="rf" accept="application/json,.json" hidden></div>
+ </div>
+</main>
+
+<dialog id="ds"><div class="dh"><h2 id="dsT"></h2><p id="dsS"></p></div><div class="db" id="dsL"></div>
+ <div class="df"><button class="btn" id="dsN">Uncheck all</button><button class="btn" id="dsA">Check all</button><button class="btn pri" id="dsX">Done</button></div></dialog>
+
+<dialog id="de"><form id="fe"><div class="dh"><h2 id="deT">Edit chore</h2></div><div class="db">
+ <label class="f" for="eN">Chore</label><input type="text" id="eN" required maxlength="80" autocomplete="off">
+ <label class="f">Checklist steps (optional)</label><p class="hint">Add steps when one chore means several things, like “Tidy bedroom” → 5 jobs.</p>
+ <div id="eS"></div><button type="button" class="btn" id="eA">+ Add step</button>
+ <label class="also" id="eBl"><input type="checkbox" id="eB"><span id="eBt">Also add to everyone else’s chart</span></label>
+ </div><div class="df"><button type="button" class="btn warn" id="eD">Delete</button><button type="button" class="btn" id="eU">Move up</button><span class="sp"></span><button type="button" class="btn" id="eC">Cancel</button><button class="btn pri">Save</button></div></form></dialog>
+
+<dialog id="dk"><div class="dh"><h2 id="dkT">Colors &amp; stickers</h2></div><div class="db">
+ <div class="preview"><span class="tick on" aria-hidden="true"><svg class="st"><use id="pvU" href="#sh-star"/></svg></span><b id="pvN"></b></div>
+ <span class="lbl">Background</span><div class="sws" id="kB"></div>
+ <span class="lbl">Sticker</span><div class="sws" id="kS"></div>
+ <span class="lbl">Sticker color</span><div class="sws" id="kC"></div>
+ </div><div class="df"><button class="btn pri" id="dkX">Done</button></div></dialog>
+
+<dialog id="dc"><div class="dh"><h2>Clear the week?</h2><p>Ticks and stickers come off so the chart is fresh. Chores and checklists stay. You can undo right after.</p></div>
+ <div class="df"><button class="btn" id="dcN">Keep</button><button class="btn" id="dcB">Clear everyone’s</button><button class="btn pri" id="dcY">Clear this chart</button></div></dialog>
+
+<dialog id="dr"><div class="dh"><h2 id="drT">Remove this chart?</h2><p>Its chores and stickers are deleted from this device. You can undo right after.</p></div>
+ <div class="df"><button class="btn" id="drN">Keep</button><button class="btn pri" id="drY">Remove chart</button></div></dialog>
+
+<div class="toast" id="to" role="status"><span id="toT"></span><button id="toU">Undo</button></div>
+
+<script>
+{
+const D=['mon','tue','wed','thu','fri'],DN=['Monday','Tuesday','Wednesday','Thursday','Friday'],DS=['Mon','Tue','Wed','Thu','Fri'];
+const SEED=[
+ {name:'Make your bed'},
+ {name:'Morning routine',steps:['Brush teeth','Get dressed','Brush hair','Breakfast dishes to the sink','Backpack packed and by the door']},
+ {name:'Tidy bedroom',steps:['Dirty clothes in the hamper','Toys and books put away','Nothing left on the floor','Desk cleared and wiped','Bedroom trash emptied']},
+ {name:'Feed the pet'},
+ {name:'Unload the dishwasher'},
+ {name:'Set the table'},
+ {name:'Clear up after dinner',steps:['Plates to the counter','Leftovers in the fridge','Wipe the table','Push in the chairs','Sweep under the table']},
+ {name:'Homework and 20 minutes reading'},
+ {name:'Take out trash and recycling'},
+ {name:'Bathroom quick clean',steps:['Wipe the sink','Wipe the mirror','Hang up towels','Toothpaste and brushes put away','Bath toys in the basket']},
+ {name:'Water the plants'},
+ {name:'Pack tomorrow’s lunch',steps:['Main (sandwich or wrap)','Fruit','Veggie or snack','Water bottle filled','Lunchbox in the fridge']}
+];
+/* backgrounds: [name, light, dark] · sticker colours: [name, colour, shadow] · sticker shapes: [id, name] */
+const BGS=[['Sunflower','#ffd23f','#2a2310'],['Sky','#8fd3ff','#0e2331'],['Mint','#9fe6c4','#0f2a1f'],['Bubblegum','#ffb6d3','#2f1422'],['Lavender','#cdbcff','#1e1834'],['Peach','#ffc49c','#2f1d10'],['Aqua','#7fe3df','#0d2a29'],['Cloud','#e9e6df','#1f1f22']];
+const PAL=[['Tomato','#ef4f37','#a8301f'],['Blue','#2f7de1','#1a4f97'],['Purple','#9b51e0','#6a2fa6'],['Pink','#e0457b','#9c2350'],['Orange','#f28c1b','#a85a06'],['Teal','#12a4a4','#0a6d6d'],['Gold','#e8b10c','#9a7300'],['Green','#3aa655','#246b36']];
+const SHP=[['star','Stars'],['heart','Hearts'],['flower','Flowers'],['paw','Paw prints'],['moon','Moons'],['bolt','Lightning'],['crown','Crowns'],['smile','Smiley faces'],['sun','Suns'],['rocket','Rockets']];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-3);
+const mk=(o,i)=>({id:uid(),name:o.name,order:i,steps:(o.steps||[]).map(t=>({id:uid(),t})),done:{}});
+const clone=o=>JSON.parse(JSON.stringify(o));
+const inRange=(v,n,d)=>Number.isInteger(v)&&v>=0&&v<n?v:d;
+const normC=c=>({id:String(c.id||uid()),name:String(c.name||'Untitled chore'),order:+c.order||0,
+ steps:Array.isArray(c.steps)?c.steps.filter(s=>s&&s.id).map(s=>({id:String(s.id),t:String(s.t||'')})):[],
+ done:Object.fromEntries(D.map(d=>[d,Array.isArray(c.done&&c.done[d])?c.done[d].map(String):[]]))});
+const done=(c,d)=>(c.done[d]||(c.done[d]=[]));
+const prog=(c,d)=>{const v=done(c,d);if(!c.steps.length)return{n:v.includes('*')?1:0,t:1};return{n:c.steps.filter(s=>v.includes(s.id)).length,t:c.steps.length}};
+const full=(c,d)=>{const p=prog(c,d);return p.n===p.t};
+const count=sh=>sh.chores.reduce((s,c)=>s+D.filter(d=>full(c,d)).length,0);
+const ticked=sh=>sh.chores.some(c=>D.some(d=>done(c,d).length));
+
+/* week */
+const now=new Date(),wd=now.getDay(),today=wd>=1&&wd<=5?wd-1:-1;
+const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((wd+6)%7)+(wd===6||wd===0?7:0));
+const day=i=>new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);
+const WK=`${mon.getFullYear()}-${mon.getMonth()+1}-${mon.getDate()}`;
+const fmt=(d,o)=>d.toLocaleDateString(undefined,o);
+$('#wk').textContent='Week of '+fmt(day(0),{month:'long',day:'numeric'})+' – '+fmt(day(4),day(4).getMonth()===mon.getMonth()?{day:'numeric'}:{month:'long',day:'numeric'});
+
+/* state, saved on this device */
+const KEY='chorechart.v2';
+let state=null,canSave=true;
+const unused=(k,n)=>{const used=state?state.sheets.map(s=>s[k]):[];for(let i=0;i<n;i++)if(!used.includes(i))return i;return used.length%n};
+const newSheet=()=>({id:uid(),name:'',col:unused('col',PAL.length),bg:unused('bg',BGS.length),shape:'star',chores:[]});
+const fresh=()=>({v:2,active:0,week:WK,sheets:[{id:uid(),name:'',col:0,bg:0,shape:'star',chores:SEED.map(mk)},{id:uid(),name:'',col:1,bg:1,shape:'heart',chores:SEED.map(mk)}]});
+function normState(s){
+ if(!s||!Array.isArray(s.sheets)||!s.sheets.length)return null;
+ const sheets=s.sheets.slice(0,40).map((sh,i)=>({id:String(sh.id||uid()),name:String(sh.name||''),
+  col:inRange(sh.col,PAL.length,i%PAL.length),bg:inRange(sh.bg,BGS.length,i%BGS.length),
+  shape:SHP.some(x=>x[0]===sh.shape)?sh.shape:'star',
+  chores:Array.isArray(sh.chores)?sh.chores.filter(Boolean).map(normC):[]}));
+ return{v:2,active:inRange(s.active,sheets.length,0),week:String(s.week||WK),sheets};
+}
+try{state=normState(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){canSave=false}
+if(!state)state=fresh();
+let st=0;
+function save(now){clearTimeout(st);const w=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));canSave=true}catch(e){canSave=false;toast('Couldn’t save on this device — storage may be full or blocked.')}};now?w():st=setTimeout(w,250)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save(true)});
+window.addEventListener('pagehide',()=>save(true));
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+const S=()=>state.sheets[state.active];
+const label=(sh,i)=>sh.name.trim()||`Chart ${i+1}`;
+const byId=id=>S().chores.find(c=>c.id===id);
+const shapeName=sh=>SHP.find(x=>x[0]===sh.shape)[1];
+
+/* rendering */
+const sticker=sh=>`<svg class="st" aria-hidden="true"><use href="#sh-${sh.shape}"/></svg>`;
+const ring=p=>`<svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="trk" cx="18" cy="18" r="15"/><circle class="bar" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="${Math.round(p.n/p.t*100)} 100" transform="rotate(-90 18 18)"/></svg><b>${p.n}/${p.t}</b>`;
+function cell(sh,c,d,i){
+ const p=prog(c,d),f=p.n===p.t,lab=`${c.name}, ${DN[i]}: ${c.steps.length?p.n+' of '+p.t+' steps':f?'done':'not done'}`;
+ const inner=f?sticker(sh):!c.steps.length?'':p.n?ring(p):`<b class="z">0/${p.t}</b>`;
+ return `<td class="${i===today?'tod':''}"><button class="tick${f?' on':''}" data-c="${esc(c.id)}" data-d="${d}" aria-label="${esc(lab)}"${c.steps.length?' aria-haspopup="dialog"':` aria-pressed="${f}"`}>${inner}</button></td>`;
+}
+function applyTheme(sh){
+ const b=document.body.style;
+ b.setProperty('--bgL',BGS[sh.bg][1]);b.setProperty('--bgD',BGS[sh.bg][2]);
+ b.setProperty('--acc',PAL[sh.col][1]);b.setProperty('--shL',PAL[sh.col][2]);
+ const dark=matchMedia('(prefers-color-scheme: dark)').matches;
+ document.querySelector('meta[name=theme-color]').content=BGS[sh.bg][dark?2:1];
+}
+function renderTabs(){
+ $('#tabs').innerHTML=state.sheets.map((sh,i)=>`<button class="tab" role="tab" data-t="${i}" aria-selected="${i===state.active}"><span class="dot" style="background:${BGS[sh.bg][1]}"><svg aria-hidden="true" style="fill:${PAL[sh.col][1]}"><use href="#sh-${sh.shape}"/></svg></span><span>${esc(label(sh,i))}</span><small>${count(sh)}</small></button>`).join('')
+  +'<button class="tab add" id="addp">+ Add person</button>';
+}
+function render(){
+ const sh=S(),ch=sh.chores.sort((a,b)=>a.order-b.order);
+ applyTheme(sh);
+ $('#rm').hidden=state.sheets.length<2;
+ document.title=sh.name.trim()?sh.name.trim()+'’s chores':'Chorey Charty';
+ if(document.activeElement!==$('#nm'))$('#nm').value=sh.name;
+ renderTabs();
+ $('#hr').innerHTML='<th class="chore" scope="col">Chore</th>'+D.map((d,i)=>`<th scope="col" class="${i===today?'tod':''}">${DS[i]}<small>${ch.filter(c=>full(c,d)).length}/${ch.length}</small></th>`).join('');
+ const src=state.sheets.map((s,i)=>[s,i]).filter(([s,i])=>i!==state.active&&s.chores.length);
+ $('#tb').innerHTML=ch.length?ch.map(c=>`<tr><th class="chore" scope="row"><button class="name" data-e="${esc(c.id)}"><span>${esc(c.name)}</span>${c.steps.length?`<small>☰ ${c.steps.length}-step checklist</small>`:''}</button></th>${D.map((d,i)=>cell(sh,c,d,i)).join('')}</tr>`).join('')
+  +'<tr class="addrow"><td colspan="6"><button data-new>+ Add a chore</button></td></tr>'
+  :`<tr><td colspan="6" class="empty"><p>No chores on this chart yet.</p><div class="tools" style="justify-content:center">${src.map(([s,i])=>`<button class="btn pri" data-copy="${i}">Copy ${esc(label(s,i))}’s chores</button>`).join('')}<button class="btn${src.length?'':' pri'}" id="seed">Add 12 starter chores</button><button class="btn" data-new>+ Add your own</button></div></td></tr>`;
+ const tot=ch.length*5,n=count(sh);
+ $('#pl').textContent=`${shapeName(sh)} this week`;
+ $('#pt').textContent=`${n} of ${tot}`;$('#pb').style.width=(tot?n/tot*100:0)+'%';
+ const old=state.week!==WK&&state.sheets.some(ticked);
+ $('#ban').innerHTML=old?'<div class="banner"><span>It’s a new week! Clear last week’s stickers?</span><div class="tools"><button class="btn" id="bnK">Keep them</button><button class="btn pri" id="bnY">Clear everyone’s</button></div></div>':'';
+ if(state.week!==WK&&!old){state.week=WK;save()}
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>applyTheme(S()));
+const dusty=$('#dusty');
+function cheer(){dusty.classList.remove('hop');void dusty.offsetWidth;dusty.classList.add('hop')}
+dusty.addEventListener('animationend',()=>dusty.classList.remove('hop'));
+dusty.addEventListener('click',cheer);
+$('#nm').addEventListener('input',e=>{S().name=e.target.value;document.title=e.target.value.trim()?e.target.value.trim()+'’s chores':'Chorey Charty';renderTabs();save()});
+$('#nm').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+
+/* step checklist dialog */
+let cur=null;
+function openSteps(id,d){cur={id,d};drawSteps();$('#ds').showModal()}
+function drawSteps(){
+ const c=byId(cur.id);if(!c){$('#ds').close();return}
+ const i=D.indexOf(cur.d),v=done(c,cur.d),p=prog(c,cur.d);
+ $('#dsT').textContent=c.name;$('#dsS').textContent=`${DN[i]} · ${p.n} of ${p.t} done${p.n===p.t?' — sticker earned!':''}`;
+ $('#dsL').innerHTML=c.steps.map(s=>`<label class="chk${v.includes(s.id)?' ok':''}"><input type="checkbox" data-s="${esc(s.id)}"${v.includes(s.id)?' checked':''}><span>${esc(s.t)}</span></label>`).join('');
+}
+function changed(c,d,fn){const was=full(c,d);fn();if(!was&&full(c,d))cheer();save();render()}
+$('#dsL').addEventListener('change',e=>{
+ const s=e.target.dataset.s,c=byId(cur.id);if(!s||!c)return;
+ changed(c,cur.d,()=>{const v=done(c,cur.d).filter(x=>x!==s);if(e.target.checked)v.push(s);c.done[cur.d]=v});drawSteps();
+});
+const setAll=on=>{const c=byId(cur.id);if(!c)return;changed(c,cur.d,()=>{c.done[cur.d]=on?c.steps.map(s=>s.id):[]});drawSteps()};
+$('#dsA').onclick=()=>setAll(true);$('#dsN').onclick=()=>setAll(false);$('#dsX').onclick=()=>$('#ds').close();
+
+/* edit chore dialog */
+let edit=null,confirmDel=false;
+const srow=s=>`<div class="srow" data-sid="${esc(s.id||'')}"><input type="text" value="${esc(s.t||'')}" placeholder="Step" maxlength="80" aria-label="Step"><button type="button" class="x" aria-label="Remove step">×</button></div>`;
+function openEdit(id){
+ const c=id?byId(id):null;edit=id||null;confirmDel=false;
+ $('#deT').textContent=c?'Edit chore':'New chore';$('#eN').value=c?c.name:'';
+ $('#eS').innerHTML=(c?c.steps:[]).map(srow).join('');
+ $('#eD').hidden=!c;$('#eU').hidden=!c||S().chores[0]===c;$('#eD').textContent='Delete';
+ $('#eBl').hidden=!!c||state.sheets.length<2;$('#eB').checked=false;
+ $('#eBt').textContent=state.sheets.length===2?`Also add to ${label(state.sheets[1-state.active],1-state.active)}’s chart`:'Also add to everyone else’s chart';
+ $('#de').showModal();
+}
+$('#eA').onclick=()=>{$('#eS').insertAdjacentHTML('beforeend',srow({}));$('#eS').lastElementChild.querySelector('input').focus()};
+$('#eS').addEventListener('click',e=>{if(e.target.classList.contains('x'))e.target.parentElement.remove()});
+$('#eC').onclick=()=>$('#de').close();
+$('#eD').onclick=()=>{if(!confirmDel){confirmDel=true;$('#eD').textContent='Really delete?';return}
+ $('#de').close();const sh=S(),i=sh.chores.findIndex(c=>c.id===edit),gone=sh.chores[i];sh.chores.splice(i,1);save();render();
+ toast(`Deleted “${gone.name}”`,()=>{sh.chores.push(gone);save();render()})};
+$('#eU').onclick=()=>{const ch=S().chores,i=ch.findIndex(c=>c.id===edit);if(i<1)return;ch.forEach((c,k)=>c.order=k);ch[i-1].order=i;ch[i].order=i-1;save();render();$('#eU').hidden=S().chores[0].id===edit};
+const top=sh=>sh.chores.reduce((m,x)=>Math.max(m,x.order),-1)+1;
+$('#fe').addEventListener('submit',e=>{
+ e.preventDefault();const name=$('#eN').value.trim();if(!name)return;
+ const steps=[...$('#eS').children].map(r=>({id:r.dataset.sid||uid(),t:r.querySelector('input').value.trim()})).filter(s=>s.t);
+ let c=edit&&byId(edit);
+ if(!c){c=mk({name},top(S()));S().chores.push(c);
+  if($('#eB').checked)state.sheets.forEach((o,i)=>{if(i!==state.active)o.chores.push({...mk({name},top(o)),steps:steps.map(s=>({id:uid(),t:s.t}))})})}
+ c.name=name;c.steps=steps;
+ const keep=new Set(steps.length?steps.map(s=>s.id):['*']);for(const d of D)c.done[d]=done(c,d).filter(x=>keep.has(x));
+ save();$('#de').close();render();
+});
+
+/* colors & stickers dialog */
+function drawKit(){
+ const sh=S();
+ $('#dkT').textContent=`${label(sh,state.active)}’s colors & stickers`;
+ $('#pvU').setAttribute('href','#sh-'+sh.shape);$('#pvN').textContent=shapeName(sh);
+ $('#kB').innerHTML=BGS.map((b,i)=>`<button class="sw" data-kb="${i}" aria-pressed="${i===sh.bg}" aria-label="${b[0]} background" style="background:${b[1]}"></button>`).join('');
+ $('#kS').innerHTML=SHP.map(([id,nm])=>`<button class="sw" data-ks="${id}" aria-pressed="${id===sh.shape}" aria-label="${nm}"><svg aria-hidden="true"><use href="#sh-${id}"/></svg></button>`).join('');
+ $('#kC').innerHTML=PAL.map((p,i)=>`<button class="sw" data-kc="${i}" aria-pressed="${i===sh.col}" aria-label="${p[0]} stickers" style="background:${p[1]}"></button>`).join('');
+}
+$('#cz').onclick=()=>{drawKit();$('#dk').showModal()};
+$('#dkX').onclick=()=>$('#dk').close();
+$('#dk').addEventListener('click',e=>{
+ const b=e.target.closest('.sw');if(!b)return;const sh=S();
+ if(b.dataset.kb)sh.bg=+b.dataset.kb;if(b.dataset.ks)sh.shape=b.dataset.ks;if(b.dataset.kc)sh.col=+b.dataset.kc;
+ save();render();drawKit();
+});
+
+/* clicks */
+document.addEventListener('click',e=>{
+ const t=e.target.closest('.tick:not(.preview .tick),.name,.tab,[data-new],[data-copy],#seed,#bnK,#bnY');if(!t)return;
+ if(t.id==='addp'){state.sheets.push(newSheet());state.active=state.sheets.length-1;save();render();
+  $('#tabs').scrollLeft=$('#tabs').scrollWidth;$('#nm').focus();return}
+ if(t.id==='seed'){S().chores=SEED.map(mk);save();render();return}
+ if(t.dataset.copy){const o=state.sheets[+t.dataset.copy];if(o){S().chores=o.chores.map(c=>({...mk({name:c.name},c.order),steps:c.steps.map(s=>({id:uid(),t:s.t}))}));save();render()}return}
+ if(t.id==='bnK'){state.week=WK;save();render();return}
+ if(t.id==='bnY'){clearWeek(state.sheets.map((_,i)=>i));return}
+ if(t.dataset.t){state.active=+t.dataset.t;save();render();return}
+ if(t.hasAttribute('data-new')){openEdit(null);return}
+ if(t.dataset.e){openEdit(t.dataset.e);return}
+ const c=byId(t.dataset.c),d=t.dataset.d;if(!c)return;
+ if(c.steps.length){openSteps(c.id,d);return}
+ changed(c,d,()=>{c.done[d]=done(c,d).includes('*')?[]:['*']});
+});
+$('#add').onclick=()=>openEdit(null);
+
+/* clear week, remove chart, undo */
+let tt=0,undoFn=null;
+function clearWeek(idx){
+ const before=idx.map(i=>[state.sheets[i],state.sheets[i].chores.map(c=>[c,clone(c.done)])]),wk=state.week;
+ idx.forEach(i=>state.sheets[i].chores.forEach(c=>c.done={}));state.week=WK;save();$('#dc').close();render();
+ toast(idx.length>1?'Everyone’s chart cleared':'Chart cleared',()=>{before.forEach(([sh,l])=>l.forEach(([c,dn])=>{c.done=dn}));state.week=wk;save();render()});
+}
+$('#clr').onclick=()=>$('#dc').showModal();$('#dcN').onclick=()=>$('#dc').close();
+$('#dcY').onclick=()=>clearWeek([state.active]);$('#dcB').onclick=()=>clearWeek(state.sheets.map((_,i)=>i));
+$('#rm').onclick=()=>{$('#drT').textContent=`Remove ${label(S(),state.active)}’s chart?`;$('#dr').showModal()};
+$('#drN').onclick=()=>$('#dr').close();
+$('#drY').onclick=()=>{
+ if(state.sheets.length<2)return;const i=state.active,gone=state.sheets[i];
+ state.sheets.splice(i,1);state.active=Math.max(0,i-1);save();$('#dr').close();render();
+ toast(`Removed ${label(gone,i)}’s chart`,()=>{state.sheets.splice(i,0,gone);state.active=i;save();render()});
+};
+$('#toU').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('#to').classList.remove('show')};
+function toast(t,undo){$('#toT').textContent=t;undoFn=undo||null;$('#toU').hidden=!undo;$('#to').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>{$('#to').classList.remove('show');undoFn=null},8000)}
+
+/* back up + restore */
+$('#bk').onclick=()=>{
+ save(true);const json=JSON.stringify(state,null,1),blob=new Blob([json],{type:'application/json'});
+ const f=`chorey-charty-backup-${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}.json`;
+ const file=new File([blob],f,{type:'application/json'});
+ if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Chorey Charty backup'}).catch(()=>{});
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+};
+$('#rs').onclick=()=>$('#rf').click();
+$('#rf').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const s=normState(JSON.parse(await f.text()));if(!s)throw 0;const prev=clone(state);state=s;save();render();toast('Backup restored',()=>{state=normState(prev);save();render()})}
+ catch(err){toast('That file isn’t a Chorey Charty backup.')}
+});
+
+render();
+if(!canSave)toast('This browser isn’t letting the chart save. Changes will be lost when you close it.');
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
