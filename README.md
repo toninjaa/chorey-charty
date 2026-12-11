@@ -9,12 +9,12 @@
 
 ## What it does
 
-- **A notebook with one page per person.** Tap **+ Add person** and they get their own divider tab in their color. Tap the name on the selected tab to type or change it. Each tab shows how many chores are done today out of the chart's chores (like 4/12), and **Duplicate chart** at the bottom makes an exact copy of a chart. A new page can copy someone else's chores, start with 12 starter chores, or start empty.
-- **Add chores** from the "+ Add a chore" row at the bottom of each page. Drag the dots beside a chore to reorder the rows. Tap a chore's name to rename it, give it a checklist or delete it.
+- **A notebook with one page per person.** Tap **+ Add Person** and they get their own divider tab in their color. Tap the name on the selected tab to type or change it. Each tab shows how many chores are done today out of the chart's chores (like 4/12), and **Duplicate Chart** at the bottom makes an exact copy of a chart. The bottom buttons (Remove This Chart, Duplicate Chart, Clear Week) take a color that complements the chart's background. A new page can copy someone else's chores, start with 3 starter chores (one with a checklist), or start empty.
+- **Add chores** from the "+ Add A Chore" row at the bottom of each page. Drag the dots beside a chore to reorder the rows. Tap a chore's name to rename it, give it a checklist or delete it.
 - **Chores with checklists.** One chore can hold several steps, like "Tidy bedroom" → hamper, toys, floor, desk, trash. A ring fills as steps are ticked, and the day earns a sticker when every step is done.
 - **Their own look.** The cog at the top right of each page opens colors and stickers: each chart picks a background color, a sticker shape (stars, hearts, flowers, paw prints, moons, lightning, crowns, smiley faces, suns or rockets) and a sticker color. The chart keeps its true color in dark mode too.
 - **Fireworks** when the last chore of a day is done, and a bigger fireworks finale when every sticker of the week is filled. Dusty hops for every sticker. Turning on Reduce Motion keeps it calm.
-- **A fresh start each week.** **Clear week** at the bottom of the page takes the stickers off and moves the chart to its next Monday-to-Friday week (cleared mid-week, it moves to the coming Monday). Chores and checklists stay, and you can undo. Each chart keeps its own week, and when a new week starts the app offers to clear last week's stickers.
+- **A fresh start each week.** **Clear Week** at the bottom of the page takes the stickers off and moves the chart to its next Monday-to-Friday week (cleared mid-week, it moves to the coming Monday). Chores and checklists stay, and you can undo. Each chart keeps its own week, and when a new week starts the app offers to clear last week's stickers.
 - **Works offline** once it's installed.
 
 <table>
@@ -44,7 +44,7 @@ Everything is saved on the device itself, in the browser's local storage. Nothin
 
 The charts stay for as long as the app is on the Home Screen. They are lost if the app is deleted from the Home Screen, or the iPad is reset or replaced. To be safe:
 
-- **Back up file** saves every chart to one file. On an iPad it opens the Share menu, so you can Save to Files, AirDrop it or email it.
+- **Back Up File** saves every chart to one file. On an iPad it opens the Share menu, so you can Save to Files, AirDrop it or email it.
 - **Restore** loads a backup file, on the same iPad or another one. You can undo right after.
 
 ## How it's built

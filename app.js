@@ -2,20 +2,11 @@
 const D=['mon','tue','wed','thu','fri'],DN=['Monday','Tuesday','Wednesday','Thursday','Friday'],DS=['Mon','Tue','Wed','Thu','Fri'];
 const SEED=[
  {name:'Make your bed'},
- {name:'Morning routine',steps:['Brush teeth','Get dressed','Brush hair','Breakfast dishes to the sink','Backpack packed and by the door']},
  {name:'Tidy bedroom',steps:['Dirty clothes in the hamper','Toys and books put away','Nothing left on the floor','Desk cleared and wiped','Bedroom trash emptied']},
- {name:'Feed the pet'},
- {name:'Unload the dishwasher'},
- {name:'Set the table'},
- {name:'Clear up after dinner',steps:['Plates to the counter','Leftovers in the fridge','Wipe the table','Push in the chairs','Sweep under the table']},
- {name:'Homework and 20 minutes reading'},
- {name:'Take out trash and recycling'},
- {name:'Bathroom quick clean',steps:['Wipe the sink','Wipe the mirror','Hang up towels','Toothpaste and brushes put away','Bath toys in the basket']},
- {name:'Water the plants'},
- {name:'Pack tomorrow’s lunch',steps:['Main (sandwich or wrap)','Fruit','Veggie or snack','Water bottle filled','Lunchbox in the fridge']}
+ {name:'Feed the pet'}
 ];
-/* backgrounds: [name, light, dark] · sticker colours: [name, colour, shadow] · sticker shapes: [id, name] */
-const BGS=[['Sunflower','#ffd23f','#2a2310'],['Sky','#8fd3ff','#0e2331'],['Mint','#9fe6c4','#0f2a1f'],['Bubblegum','#ffb6d3','#2f1422'],['Lavender','#cdbcff','#1e1834'],['Peach','#ffc49c','#2f1d10'],['Aqua','#7fe3df','#0d2a29'],['Cloud','#e9e6df','#1f1f22']];
+/* backgrounds: [name, colour, complementary button colour] · sticker colours: [name, colour, shadow] · sticker shapes: [id, name] */
+const BGS=[['Sunflower','#ffd23f','#5b3cc4'],['Sky','#8fd3ff','#b8501a'],['Mint','#9fe6c4','#b0306a'],['Bubblegum','#ffb6d3','#1d7a55'],['Lavender','#cdbcff','#7f5c00'],['Peach','#ffc49c','#2a5db0'],['Aqua','#7fe3df','#a8327a'],['Cloud','#e9e6df','#3e4a66']];
 const PAL=[['Tomato','#ef4f37','#a8301f'],['Blue','#2f7de1','#1a4f97'],['Purple','#9b51e0','#6a2fa6'],['Pink','#e0457b','#9c2350'],['Orange','#f28c1b','#a85a06'],['Teal','#12a4a4','#0a6d6d'],['Gold','#e8b10c','#9a7300'],['Green','#3aa655','#246b36']];
 const SHP=[['star','Stars'],['heart','Hearts'],['flower','Flowers'],['paw','Paw prints'],['moon','Moons'],['bolt','Lightning'],['crown','Crowns'],['smile','Smiley faces'],['sun','Suns'],['rocket','Rockets']];
 const $=s=>document.querySelector(s);
@@ -85,7 +76,7 @@ function cell(sh,c,d,i){
 }
 function applyTheme(sh){
  const b=document.body.style;
- b.setProperty('--bgL',BGS[sh.bg][1]);
+ b.setProperty('--bgL',BGS[sh.bg][1]);b.setProperty('--btnc',BGS[sh.bg][2]);
  b.setProperty('--acc',PAL[sh.col][1]);b.setProperty('--shL',PAL[sh.col][2]);
  const dark=matchMedia('(prefers-color-scheme: dark)').matches;
  document.querySelector('meta[name=theme-color]').content=dark?'#141210':'#efe9dd';
@@ -98,13 +89,13 @@ function renderTabs(){
   return i===state.active
    ?`<div class="tab" role="tab" aria-selected="true" aria-controls="page" data-t="${i}" style="${st}">${ic}<input class="tabname" id="nm" type="text" value="${esc(sh.name)}" placeholder="Name" maxlength="30" autocomplete="off" enterkeyhint="done" aria-label="Name on this chart">${tally}</div>`
    :`<button class="tab" role="tab" aria-selected="false" aria-controls="page" data-t="${i}" style="${st}">${ic}<span>${esc(label(sh,i))}</span>${tally}</button>`;
- }).join('')+'<button class="tab add" id="addp">+ Add person</button>';
+ }).join('')+'<button class="tab add" id="addp">+ Add Person</button>';
 }
 function render(){
  let moved=false;state.sheets.forEach(s=>{if(stale(s)&&!ticked(s)){s.weekOf=WK;moved=true}});if(moved)save();
  const sh=S(),ch=sh.chores.sort((a,b)=>a.order-b.order),m0=k2d(sh.weekOf);
  tcol=sh.weekOf===WK?today:-1;
- $('#wk').textContent='Week of '+weekLabel(sh.weekOf);
+ $('#wk').textContent='Week Of '+weekLabel(sh.weekOf);
  applyTheme(sh);
  $('#rm').hidden=state.sheets.length<2;
  document.title=sh.name.trim()?sh.name.trim()+'’s chores':'Chorey Charty';
@@ -112,13 +103,13 @@ function render(){
  $('#hr').innerHTML='<th class="chore" scope="col">Chore</th>'+D.map((d,i)=>`<th scope="col" class="${i===tcol?'tod':''}">${DS[i]} ${addD(m0,i).getDate()}<small>${ch.filter(c=>full(c,d)).length}/${ch.length}</small></th>`).join('');
  const src=state.sheets.map((s,i)=>[s,i]).filter(([s,i])=>i!==state.active&&s.chores.length);
  $('#tb').innerHTML=ch.length?ch.map(c=>`<tr data-r="${esc(c.id)}"><th class="chore" scope="row"><div class="cr"><button class="grip" data-g="${esc(c.id)}" aria-label="Move ${esc(c.name)} (drag, or use the up and down arrow keys)" title="Drag to reorder"><svg viewBox="0 0 12 22" aria-hidden="true"><circle cx="3" cy="4" r="2"/><circle cx="9" cy="4" r="2"/><circle cx="3" cy="11" r="2"/><circle cx="9" cy="11" r="2"/><circle cx="3" cy="18" r="2"/><circle cx="9" cy="18" r="2"/></svg></button><button class="name" data-e="${esc(c.id)}"><span>${esc(c.name)}</span>${c.steps.length?`<small>☰ ${c.steps.length}-step checklist</small>`:''}</button></div></th>${D.map((d,i)=>cell(sh,c,d,i)).join('')}</tr>`).join('')
-  +'<tr class="addrow"><td colspan="6"><button data-new>+ Add a chore</button></td></tr>'
-  :`<tr><td colspan="6" class="empty"><p>No chores on this chart yet.</p><div class="tools" style="justify-content:center">${src.map(([s,i])=>`<button class="btn pri" data-copy="${i}">Copy ${esc(label(s,i))}’s chores</button>`).join('')}<button class="btn${src.length?'':' pri'}" id="seed">Add 12 starter chores</button><button class="btn" data-new>+ Add your own</button></div></td></tr>`;
+  +'<tr class="addrow"><td colspan="6"><button data-new>+ Add A Chore</button></td></tr>'
+  :`<tr><td colspan="6" class="empty"><p>No chores on this chart yet.</p><div class="tools" style="justify-content:center">${src.map(([s,i])=>`<button class="btn pri" data-copy="${i}">Copy ${esc(label(s,i))}’s Chores</button>`).join('')}<button class="btn${src.length?'':' pri'}" id="seed">Add 3 Starter Chores</button><button class="btn" data-new>+ Add Your Own</button></div></td></tr>`;
  const tot=ch.length*5,n=count(sh);
- $('#pl').textContent=`${shapeName(sh)} this week`;
+ $('#pl').textContent=`${shapeName(sh)} This Week`;
  $('#pt').textContent=`${n} of ${tot}`;$('#pb').style.width=(tot?n/tot*100:0)+'%';
  const old=state.dismissed!==WK&&state.sheets.some(s=>stale(s)&&ticked(s));
- $('#ban').innerHTML=old?'<div class="banner"><span>It’s a new week! Clear last week’s stickers?</span><div class="tools"><button class="btn" id="bnK">Keep them</button><button class="btn pri" id="bnY">Clear last week’s</button></div></div>':'';
+ $('#ban').innerHTML=old?'<div class="banner"><span>It’s a new week! Clear last week’s stickers?</span><div class="tools"><button class="btn" id="bnK">Keep Them</button><button class="btn pri" id="bnY">Clear Last Week’s</button></div></div>':'';
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>applyTheme(S()));
 const dusty=$('#dusty');
@@ -153,7 +144,7 @@ function finale(){
 }
 function party(sh){
  const who=sh.name.trim(),el=document.createElement('div');el.className='party';el.setAttribute('role','status');
- el.innerHTML=`<svg aria-hidden="true" style="fill:${PAL[sh.col][1]}"><use href="#sh-${sh.shape}"/></svg><b>Whole week done!</b><span>${who?esc(who)+' filled every day with '+esc(shapeName(sh).toLowerCase())+'.':'Every chore, every day.'}</span>`;
+ el.innerHTML=`<svg aria-hidden="true" style="fill:${PAL[sh.col][1]}"><use href="#sh-${sh.shape}"/></svg><b>Whole Week Done!</b><span>${who?esc(who)+' filled every day with '+esc(shapeName(sh).toLowerCase())+'.':'Every chore, every day.'}</span>`;
  document.body.append(el);cheer();setTimeout(cheer,700);setTimeout(cheer,1400);
  setTimeout(()=>el.classList.add('out'),4200);setTimeout(()=>el.remove(),4800);
 }
@@ -200,7 +191,7 @@ let edit=null,confirmDel=false;
 const srow=s=>`<div class="srow" data-sid="${esc(s.id||'')}"><input type="text" value="${esc(s.t||'')}" placeholder="Step" maxlength="80" aria-label="Step"><button type="button" class="x" aria-label="Remove step">×</button></div>`;
 function openEdit(id){
  const c=id?byId(id):null;edit=id||null;confirmDel=false;
- $('#deT').textContent=c?'Edit chore':'New chore';$('#eN').value=c?c.name:'';
+ $('#deT').textContent=c?'Edit Chore':'New Chore';$('#eN').value=c?c.name:'';
  $('#eS').innerHTML=(c?c.steps:[]).map(srow).join('');
  $('#eD').hidden=!c;$('#eU').hidden=!c||S().chores[0]===c;$('#eD').textContent='Delete';
  $('#eBl').hidden=!!c||state.sheets.length<2;$('#eB').checked=false;
@@ -210,7 +201,7 @@ function openEdit(id){
 $('#eA').onclick=()=>{$('#eS').insertAdjacentHTML('beforeend',srow({}));$('#eS').lastElementChild.querySelector('input').focus()};
 $('#eS').addEventListener('click',e=>{if(e.target.classList.contains('x'))e.target.parentElement.remove()});
 $('#eC').onclick=()=>$('#de').close();
-$('#eD').onclick=()=>{if(!confirmDel){confirmDel=true;$('#eD').textContent='Really delete?';return}
+$('#eD').onclick=()=>{if(!confirmDel){confirmDel=true;$('#eD').textContent='Really Delete?';return}
  $('#de').close();const sh=S(),i=sh.chores.findIndex(c=>c.id===edit),gone=sh.chores[i];sh.chores.splice(i,1);save();render();
  toast(`Deleted “${gone.name}”`,()=>{sh.chores.push(gone);save();render()})};
 $('#eU').onclick=()=>{const ch=S().chores,i=ch.findIndex(c=>c.id===edit);if(i<1)return;ch.forEach((c,k)=>c.order=k);ch[i-1].order=i;ch[i].order=i-1;save();render();$('#eU').hidden=S().chores[0].id===edit};
@@ -229,7 +220,7 @@ $('#fe').addEventListener('submit',e=>{
 /* colors & stickers dialog */
 function drawKit(){
  const sh=S();
- $('#dkT').textContent=`${label(sh,state.active)}’s colors & stickers`;
+ $('#dkT').textContent=`${label(sh,state.active)}’s Colors & Stickers`;
  $('#pvU').setAttribute('href','#sh-'+sh.shape);$('#pvN').textContent=shapeName(sh);
  $('#kB').innerHTML=BGS.map((b,i)=>`<button class="sw" data-kb="${i}" aria-pressed="${i===sh.bg}" aria-label="${b[0]} background" style="background:${b[1]}"></button>`).join('');
  $('#kS').innerHTML=SHP.map(([id,nm])=>`<button class="sw" data-ks="${id}" aria-pressed="${id===sh.shape}" aria-label="${nm}"><svg aria-hidden="true"><use href="#sh-${id}"/></svg></button>`).join('');
@@ -310,12 +301,12 @@ $('#dcY').onclick=()=>clearWeek([state.active]);$('#dcB').onclick=()=>clearWeek(
 /* duplicate chart: an exact copy (chores, checklists, stickers, colors, week), placed right after it */
 $('#dup').onclick=()=>{
  const src=S(),i=state.active,cp=clone(src);
- cp.id=uid();cp.chores.forEach(c=>c.id=uid());cp.name=src.name?(src.name+' copy').slice(0,30):'';
+ cp.id=uid();cp.chores.forEach(c=>c.id=uid());cp.name=src.name?(src.name+' Copy').slice(0,30):'';
  state.sheets.splice(i+1,0,cp);state.active=i+1;save();render();
  const nm=$('#nm');nm.focus();nm.select();
  toast(`Duplicated ${label(src,i)}’s chart — type a new name on the tab`,()=>{const k=state.sheets.indexOf(cp);if(k<0)return;state.sheets.splice(k,1);state.active=Math.min(i,state.sheets.length-1);save();render()});
 };
-$('#rm').onclick=()=>{$('#drT').textContent=`Remove ${label(S(),state.active)}’s chart?`;$('#dr').showModal()};
+$('#rm').onclick=()=>{$('#drT').textContent=`Remove ${label(S(),state.active)}’s Chart?`;$('#dr').showModal()};
 $('#drN').onclick=()=>$('#dr').close();
 $('#drY').onclick=()=>{
  if(state.sheets.length<2)return;const i=state.active,gone=state.sheets[i];
