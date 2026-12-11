@@ -90,9 +90,11 @@ function applyTheme(sh){
  const dark=matchMedia('(prefers-color-scheme: dark)').matches;
  document.querySelector('meta[name=theme-color]').content=dark?'#141210':'#efe9dd';
 }
+// the day a tab counts: today on this week's chart, Friday on a past week, Monday on a week not started
+const tallyDay=sh=>sh.weekOf===WK&&today>=0?today:stale(sh)?4:0;
 function renderTabs(){
  $('#tabs').innerHTML=state.sheets.map((sh,i)=>{
-  const st=`--tbL:${BGS[sh.bg][1]}`,tally=`<small aria-label="${count(sh)} of ${sh.chores.length*5} stickers">${count(sh)}/${sh.chores.length*5}</small>`,ic=`<svg aria-hidden="true" style="fill:${PAL[sh.col][1]}"><use href="#sh-${sh.shape}"/></svg>`;
+  const st=`--tbL:${BGS[sh.bg][1]}`,td=tallyDay(sh),n=sh.chores.filter(c=>full(c,D[td])).length,tally=`<small aria-label="${n} of ${sh.chores.length} chores done ${DN[td]}">${n}/${sh.chores.length}</small>`,ic=`<svg aria-hidden="true" style="fill:${PAL[sh.col][1]}"><use href="#sh-${sh.shape}"/></svg>`;
   return i===state.active
    ?`<div class="tab" role="tab" aria-selected="true" aria-controls="page" data-t="${i}" style="${st}">${ic}<input class="tabname" id="nm" type="text" value="${esc(sh.name)}" placeholder="Name" maxlength="30" autocomplete="off" enterkeyhint="done" aria-label="Name on this chart">${tally}</div>`
    :`<button class="tab" role="tab" aria-selected="false" aria-controls="page" data-t="${i}" style="${st}">${ic}<span>${esc(label(sh,i))}</span>${tally}</button>`;
@@ -305,6 +307,14 @@ $('#clr').onclick=()=>{
  $('#dc').showModal();
 };$('#dcN').onclick=()=>$('#dc').close();
 $('#dcY').onclick=()=>clearWeek([state.active]);$('#dcB').onclick=()=>clearWeek(state.sheets.map((_,i)=>i));
+/* duplicate chart: an exact copy (chores, checklists, stickers, colors, week), placed right after it */
+$('#dup').onclick=()=>{
+ const src=S(),i=state.active,cp=clone(src);
+ cp.id=uid();cp.chores.forEach(c=>c.id=uid());cp.name=src.name?(src.name+' copy').slice(0,30):'';
+ state.sheets.splice(i+1,0,cp);state.active=i+1;save();render();
+ const nm=$('#nm');nm.focus();nm.select();
+ toast(`Duplicated ${label(src,i)}’s chart — type a new name on the tab`,()=>{const k=state.sheets.indexOf(cp);if(k<0)return;state.sheets.splice(k,1);state.active=Math.min(i,state.sheets.length-1);save();render()});
+};
 $('#rm').onclick=()=>{$('#drT').textContent=`Remove ${label(S(),state.active)}’s chart?`;$('#dr').showModal()};
 $('#drN').onclick=()=>$('#dr').close();
 $('#drY').onclick=()=>{

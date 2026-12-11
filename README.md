@@ -9,7 +9,7 @@
 
 ## What it does
 
-- **A notebook with one page per person.** Tap **+ Add person** and they get their own divider tab in their color. Tap the name on the selected tab to type or change it. A new page can copy someone else's chores, start with 12 starter chores, or start empty.
+- **A notebook with one page per person.** Tap **+ Add person** and they get their own divider tab in their color. Tap the name on the selected tab to type or change it. Each tab shows how many chores are done today out of the chart's chores (like 4/12), and **Duplicate chart** at the bottom makes an exact copy of a chart. A new page can copy someone else's chores, start with 12 starter chores, or start empty.
 - **Add chores** from the "+ Add a chore" row at the bottom of each page. Drag the dots beside a chore to reorder the rows. Tap a chore's name to rename it, give it a checklist or delete it.
 - **Chores with checklists.** One chore can hold several steps, like "Tidy bedroom" → hamper, toys, floor, desk, trash. A ring fills as steps are ticked, and the day earns a sticker when every step is done.
 - **Their own look.** The cog at the top right of each page opens colors and stickers: each chart picks a background color, a sticker shape (stars, hearts, flowers, paw prints, moons, lightning, crowns, smiley faces, suns or rockets) and a sticker color. The chart keeps its true color in dark mode too.
