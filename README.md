@@ -3,7 +3,7 @@
 <h1 align="center">Chorey Charty</h1>
 
 <p align="center">A weekly sticker chart for chores, made for the iPad Home Screen and kept by Dusty the dust bunny.<br>
-<a href="https://toninjaa.github.io/chorey-charty/"><b>Open Chorey Charty</b></a></p>
+<a href="https://xpiate.github.io/chorey-charty/"><b>Open Chorey Charty</b></a></p>
 
 <p align="center"><img src="docs/chart.jpg" width="560" alt="Ava's chart: twelve chores down the side, Monday to Friday across the top, red star stickers on finished days and progress rings on checklist chores"></p>
 
@@ -34,7 +34,7 @@
 
 ## Install on an iPad
 
-1. Open **https://toninjaa.github.io/chorey-charty/** in Safari.
+1. Open **https://xpiate.github.io/chorey-charty/** in Safari.
 2. Tap Share, then **Add to Home Screen**.
 3. From then on, open it from the Home Screen icon. The Home Screen app keeps its own storage, separate from Safari's, so set it up from there.
 
