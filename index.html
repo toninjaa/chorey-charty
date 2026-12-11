@@ -25,7 +25,8 @@
 :root{color-scheme:light dark;--desk:#efe9dd;--card:#fffdf7;--ink:#1d1a16;--mute:#6b6358;--line:#ece4d3;--soft:#f6f0e2;--warn:#d63b24;--dash:#cbbf9f}
 @media (prefers-color-scheme:dark){:root{--desk:#141210;--card:#1d1b17;--ink:#f4efe4;--mute:#b3aa9b;--line:#38332b;--soft:#28251f;--warn:#ff7a63;--dash:#5a5242}}
 body{--bg:var(--bgL,#ffd23f);--shade:var(--shL,#a8301f);--accent:var(--acc,#ef4f37)}
-@media (prefers-color-scheme:dark){body{--bg:var(--bgD,#2a2310);--shade:#000}}
+/* In dark mode the desk goes dark, but each chart's page and tab keep their true colour, like paper on a dark table. */
+@media (prefers-color-scheme:dark){.page,.tab:not(.add),.preview{--card:#fffdf7;--ink:#1d1a16;--mute:#6b6358;--line:#ece4d3;--soft:#f6f0e2;--warn:#d63b24;--dash:#cbbf9f;color:var(--ink)}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.55 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;overflow-x:clip;touch-action:manipulation}
@@ -40,7 +41,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tabs{display:flex;gap:6px;align-items:flex-end;overflow-x:auto;padding:8px 16px 0;scroll-snap-type:x proximity;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tab{--tb:var(--tbL,#ffd23f);flex:none;width:clamp(130px,20vw,220px);min-height:52px;border:0;border-radius:16px 16px 0 0;background:var(--tb);font-weight:800;font-size:17px;display:flex;align-items:center;gap:8px;padding:8px 14px 10px;text-align:start;scroll-snap-align:start;transform:translateY(6px);filter:saturate(.7) brightness(.94);box-shadow:inset 0 -8px 10px -8px rgba(0,0,0,.25);transition:transform .15s}
-@media (prefers-color-scheme:dark){.tab{--tb:var(--tbD,#2a2310)}}
 .tab:hover{transform:translateY(3px)}
 .tab[aria-selected=true]{transform:none;filter:none;box-shadow:none;min-height:58px}
 .tab svg{width:24px;height:24px;flex:none;filter:drop-shadow(0 1px 0 rgba(0,0,0,.25))}
@@ -74,7 +74,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--ink);background:var(--card);font-weight:800}
 .btn.pri{background:var(--ink);color:var(--card)}
 .btn.warn{border-color:var(--warn);color:var(--warn)}
-.btn:focus-visible,.cog:focus-visible,.tick:focus-visible,.name:focus-visible,.tab:focus-visible,input:focus-visible,.x:focus-visible,.sw:focus-visible,.addrow button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn:focus-visible,.cog:focus-visible,.grip:focus-visible,.tick:focus-visible,.name:focus-visible,.tab:focus-visible,input:focus-visible,.x:focus-visible,.sw:focus-visible,.addrow button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .banner{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--card);border:2.5px solid var(--ink);border-radius:16px;padding:10px 12px 10px 18px;margin-bottom:16px;font-weight:800}
 .card{background:var(--card);border-radius:20px;box-shadow:0 2px 0 rgba(0,0,0,.12),0 18px 40px -18px rgba(0,0,0,.4);padding:8px}
 .scroll{overflow-x:auto}
@@ -86,6 +86,13 @@ thead th small{display:block;font-size:13px;color:var(--mute)}
 th.chore{text-align:start;width:38%;padding-inline-start:14px}
 .tod{background:color-mix(in srgb,var(--bg) 22%,var(--card))}
 thead .tod{border-radius:14px 14px 0 0}
+.cr{display:flex;align-items:center;gap:2px}
+.grip{flex:none;width:30px;min-height:48px;border:0;background:none;padding:0;border-radius:10px;display:grid;place-items:center;color:var(--dash);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.grip svg{width:12px;height:22px;fill:currentColor}
+.grip:hover,.drag .grip{color:var(--mute)}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+tr.drag>*{background:color-mix(in srgb,var(--bg) 35%,var(--card))}
+tr.drag>th{border-radius:14px 0 0 14px}tr.drag>td:last-child{border-radius:0 14px 14px 0}
 .name{display:block;width:100%;text-align:start;background:none;border:0;padding:6px 8px;border-radius:10px;min-height:44px}
 .name:hover{background:var(--soft)}
 .name span{font-weight:800;font-size:17px;line-height:1.25;display:block}
@@ -198,6 +205,6 @@ input[type=text]{width:100%;font:inherit;font-size:16px;min-height:44px;padding:
 
 <div class="toast" id="to" role="status"><span id="toT"></span><button id="toU">Undo</button></div>
 
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

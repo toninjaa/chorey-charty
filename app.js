@@ -85,17 +85,17 @@ function cell(sh,c,d,i){
 }
 function applyTheme(sh){
  const b=document.body.style;
- b.setProperty('--bgL',BGS[sh.bg][1]);b.setProperty('--bgD',BGS[sh.bg][2]);
+ b.setProperty('--bgL',BGS[sh.bg][1]);
  b.setProperty('--acc',PAL[sh.col][1]);b.setProperty('--shL',PAL[sh.col][2]);
  const dark=matchMedia('(prefers-color-scheme: dark)').matches;
  document.querySelector('meta[name=theme-color]').content=dark?'#141210':'#efe9dd';
 }
 function renderTabs(){
  $('#tabs').innerHTML=state.sheets.map((sh,i)=>{
-  const st=`--tbL:${BGS[sh.bg][1]};--tbD:${BGS[sh.bg][2]}`,ic=`<svg aria-hidden="true" style="fill:${PAL[sh.col][1]}"><use href="#sh-${sh.shape}"/></svg>`;
+  const st=`--tbL:${BGS[sh.bg][1]}`,tally=`<small aria-label="${count(sh)} of ${sh.chores.length*5} stickers">${count(sh)}/${sh.chores.length*5}</small>`,ic=`<svg aria-hidden="true" style="fill:${PAL[sh.col][1]}"><use href="#sh-${sh.shape}"/></svg>`;
   return i===state.active
-   ?`<div class="tab" role="tab" aria-selected="true" aria-controls="page" data-t="${i}" style="${st}">${ic}<input class="tabname" id="nm" type="text" value="${esc(sh.name)}" placeholder="Name" maxlength="30" autocomplete="off" enterkeyhint="done" aria-label="Name on this chart"><small>${count(sh)}</small></div>`
-   :`<button class="tab" role="tab" aria-selected="false" aria-controls="page" data-t="${i}" style="${st}">${ic}<span>${esc(label(sh,i))}</span><small>${count(sh)}</small></button>`;
+   ?`<div class="tab" role="tab" aria-selected="true" aria-controls="page" data-t="${i}" style="${st}">${ic}<input class="tabname" id="nm" type="text" value="${esc(sh.name)}" placeholder="Name" maxlength="30" autocomplete="off" enterkeyhint="done" aria-label="Name on this chart">${tally}</div>`
+   :`<button class="tab" role="tab" aria-selected="false" aria-controls="page" data-t="${i}" style="${st}">${ic}<span>${esc(label(sh,i))}</span>${tally}</button>`;
  }).join('')+'<button class="tab add" id="addp">+ Add person</button>';
 }
 function render(){
@@ -109,7 +109,7 @@ function render(){
  renderTabs();
  $('#hr').innerHTML='<th class="chore" scope="col">Chore</th>'+D.map((d,i)=>`<th scope="col" class="${i===tcol?'tod':''}">${DS[i]} ${addD(m0,i).getDate()}<small>${ch.filter(c=>full(c,d)).length}/${ch.length}</small></th>`).join('');
  const src=state.sheets.map((s,i)=>[s,i]).filter(([s,i])=>i!==state.active&&s.chores.length);
- $('#tb').innerHTML=ch.length?ch.map(c=>`<tr><th class="chore" scope="row"><button class="name" data-e="${esc(c.id)}"><span>${esc(c.name)}</span>${c.steps.length?`<small>☰ ${c.steps.length}-step checklist</small>`:''}</button></th>${D.map((d,i)=>cell(sh,c,d,i)).join('')}</tr>`).join('')
+ $('#tb').innerHTML=ch.length?ch.map(c=>`<tr data-r="${esc(c.id)}"><th class="chore" scope="row"><div class="cr"><button class="grip" data-g="${esc(c.id)}" aria-label="Move ${esc(c.name)} (drag, or use the up and down arrow keys)" title="Drag to reorder"><svg viewBox="0 0 12 22" aria-hidden="true"><circle cx="3" cy="4" r="2"/><circle cx="9" cy="4" r="2"/><circle cx="3" cy="11" r="2"/><circle cx="9" cy="11" r="2"/><circle cx="3" cy="18" r="2"/><circle cx="9" cy="18" r="2"/></svg></button><button class="name" data-e="${esc(c.id)}"><span>${esc(c.name)}</span>${c.steps.length?`<small>☰ ${c.steps.length}-step checklist</small>`:''}</button></div></th>${D.map((d,i)=>cell(sh,c,d,i)).join('')}</tr>`).join('')
   +'<tr class="addrow"><td colspan="6"><button data-new>+ Add a chore</button></td></tr>'
   :`<tr><td colspan="6" class="empty"><p>No chores on this chart yet.</p><div class="tools" style="justify-content:center">${src.map(([s,i])=>`<button class="btn pri" data-copy="${i}">Copy ${esc(label(s,i))}’s chores</button>`).join('')}<button class="btn${src.length?'':' pri'}" id="seed">Add 12 starter chores</button><button class="btn" data-new>+ Add your own</button></div></td></tr>`;
  const tot=ch.length*5,n=count(sh);
@@ -233,6 +233,37 @@ function drawKit(){
  $('#kS').innerHTML=SHP.map(([id,nm])=>`<button class="sw" data-ks="${id}" aria-pressed="${id===sh.shape}" aria-label="${nm}"><svg aria-hidden="true"><use href="#sh-${id}"/></svg></button>`).join('');
  $('#kC').innerHTML=PAL.map((p,i)=>`<button class="sw" data-kc="${i}" aria-pressed="${i===sh.col}" aria-label="${p[0]} stickers" style="background:${p[1]}"></button>`).join('');
 }
+/* drag to reorder: grab the dots at the start of a row (arrow keys work too) */
+let drag=null;
+const rowsNow=()=>[...$('#tb').querySelectorAll('tr[data-r]')];
+function saveOrder(focusId){
+ const ids=rowsNow().map(r=>r.dataset.r);S().chores.forEach(c=>c.order=ids.indexOf(c.id));save();render();
+ if(focusId){const g=[...document.querySelectorAll('.grip')].find(x=>x.dataset.g===focusId);if(g)g.focus()}
+}
+$('#tb').addEventListener('pointerdown',e=>{
+ const g=e.target.closest('.grip');if(!g||e.button>0)return;
+ e.preventDefault();g.setPointerCapture(e.pointerId);
+ drag={tr:g.closest('tr'),moved:false,y:e.clientY};drag.tr.classList.add('drag');document.body.classList.add('dragging');
+});
+$('#tb').addEventListener('pointermove',e=>{
+ if(!drag)return;drag.y=e.clientY;
+ const rows=rowsNow(),me=rows.indexOf(drag.tr);
+ for(let k=0;k<rows.length;k++){
+  if(k===me)continue;const b=rows[k].getBoundingClientRect(),mid=b.top+b.height/2;
+  if(k>me&&e.clientY>mid&&e.clientY<b.bottom+40){rows[k].after(drag.tr);drag.moved=true;break}
+  if(k<me&&e.clientY<mid&&e.clientY>b.top-40){rows[k].before(drag.tr);drag.moved=true;break}
+ }
+});
+(function edgeScroll(){requestAnimationFrame(edgeScroll);if(!drag)return;const m=70;
+ if(drag.y<m)scrollBy(0,-8);else if(drag.y>innerHeight-m)scrollBy(0,8)})();
+function endDrag(){if(!drag)return;const{tr,moved}=drag;drag=null;tr.classList.remove('drag');document.body.classList.remove('dragging');if(moved){saveOrder();cheer()}}
+$('#tb').addEventListener('pointerup',endDrag);$('#tb').addEventListener('pointercancel',endDrag);
+$('#tb').addEventListener('keydown',e=>{
+ const g=e.target.closest('.grip');if(!g||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;e.preventDefault();
+ const tr=g.closest('tr'),rows=rowsNow(),i=rows.indexOf(tr),j2=e.key==='ArrowUp'?i-1:i+1;if(j2<0||j2>=rows.length)return;
+ if(j2<i)rows[j2].before(tr);else rows[j2].after(tr);saveOrder(g.dataset.g);
+});
+
 $('#cz').onclick=()=>{drawKit();$('#dk').showModal()};
 $('#dkX').onclick=()=>$('#dk').close();
 $('#dk').addEventListener('click',e=>{
